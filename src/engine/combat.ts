@@ -338,7 +338,7 @@ function playCard(s: CombatState, ctx: Ctx, uid: number, target: number | undefi
 
   s.cardsPlayedThisTurn += s.cardsPlayedThisTurn === 0 ? 1 + (s.mods?.streakHead ?? 0) : 1;
   s.stats.cardsPlayed++;
-  if (s.mods?.zenithEnergy && s.used && !s.used.zenith && s.cardsPlayedThisTurn >= 5) {
+  if (s.mods?.zenithEnergy && s.used && !s.used.zenith && s.cardsPlayedThisTurn >= 4) {
     s.used.zenith = true;
     gainEnergy(s, 1);
   }
@@ -396,6 +396,7 @@ function resolveForesee(s: CombatState, ctx: Ctx, discard: number[], top: number
   for (let i = order.length - 1; i >= 0; i--) s.drawPile.push(order[i] as CardInstance);
   for (const uid of discard) s.discardPile.push(byUid.get(uid) as CardInstance);
   s.pending = null;
+  if (s.mods?.foreseeDraw) draw(s, ctx, s.mods.foreseeDraw);
   runCardEffects(s, ctx, p.rest, p.target, p.card, p.cardDest);
 }
 
@@ -504,7 +505,7 @@ function startPlayerTurn(s: CombatState, ctx: Ctx) {
   s.cardsPlayedThisTurn = 0;
   s.colorsPlayedThisTurn = [];
   s.channelsThisTurn = 0;
-  draw(s, ctx, ctx.rules.handSize + (big ? 2 : 0));
+  draw(s, ctx, ctx.rules.handSize + (big ? 1 : 0));
   let gated = 0;
   for (const inst of s.hand) if (isGated(s, ctx, inst)) gated++;
   s.stats.handCardTurns += s.hand.length;
@@ -666,6 +667,7 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
         if (src.kind === 'player') {
           for (const t of resolveTargets(s, src, effectTarget(e) ?? 'target', chosen)) (t as EnemyState).stalled = true;
           if (s.mods?.stallDraw) draw(s, ctx, s.mods.stallDraw);
+          if (s.mods?.stallBlock) s.player.block += s.mods.stallBlock;
         }
         break;
       case 'if':

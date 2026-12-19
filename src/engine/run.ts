@@ -111,9 +111,9 @@ export const ECONOMY = {
   /** Extra max Energy granted after each act's boss (index = act - 1). */
   bossEnergy: [1, 0, 0],
   actScaling: [
-    { hp: 1, str: 0 },
-    { hp: 1.3, str: 0 },
+    { hp: 1.2, str: 0 },
     { hp: 1.5, str: 1 },
+    { hp: 1.7, str: 2 },
   ],
 };
 

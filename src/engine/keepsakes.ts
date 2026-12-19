@@ -57,26 +57,26 @@ export const KEEPSAKES: KeepsakeDef[] = [
   { id: 'ember_heart', name: 'Ember Heart', rarity: 'uncommon', text: 'Kindled cards give 1 more Charge when played.', mods: { kindledCharge: 1 }, botValue: 4, why: 'Ties Kindle to Charge riders.' },
   // ------------------------------------------------------------------ rare
   { id: 'prism_shard', name: 'Prism Shard', rarity: 'rare', text: 'Chorus counts 1 more Hour.', mods: { chorusBonus: 1 }, botValue: 4, why: 'Opens Chorus to two-Hour decks.' },
-  { id: 'clockwork_lark', name: 'Clockwork Lark', rarity: 'rare', text: 'Every third turn, gain 1 Energy and draw 2 cards.', mods: { everyThird: 1 }, botValue: 7, why: 'A big turn you can plan for.' },
+  { id: 'clockwork_lark', name: 'Clockwork Lark', rarity: 'rare', text: 'Every third turn, gain 1 Energy and draw 1 card.', mods: { everyThird: 1 }, botValue: 7, why: 'A big turn you can plan for.' },
   // ------------------------------------------------------------------ Dawn
   { id: 'nest_lamp', name: 'Nest Lamp', rarity: 'uncommon', hour: 'dawn', text: 'Wisps you summon have 1 more power.', mods: { summonBonus: 1 }, botValue: 6, why: 'Wisp decks.' },
   { id: 'seed_pouch', name: 'Seed Pouch', rarity: 'uncommon', hour: 'dawn', text: 'When a Wisp dies, gain 4 Block.', mods: { wispDeathBlock: 4 }, botValue: 4, why: 'Answers area attacks that kill Wisps.' },
-  { id: 'robin_feather', name: 'Robin Feather', rarity: 'rare', hour: 'dawn', text: 'Start of turn: if you have no Wisp, summon a 2-power Wisp.', turnNoWisp: [{ type: 'summon', power: 2 }], botValue: 7, why: 'Wisp decks never start empty.' },
+  { id: 'robin_feather', name: 'Robin Feather', rarity: 'rare', hour: 'dawn', text: 'Start of turn: if you have no Wisp, summon a 1-power Wisp.', turnNoWisp: [{ type: 'summon', power: 1 }], botValue: 7, why: 'Wisp decks never start empty.' },
   // ------------------------------------------------------------------ Noon
   { id: 'glass_bell', name: 'Glass Bell', rarity: 'uncommon', hour: 'noon', text: 'Your first card each turn counts as 2 cards played.', mods: { streakHead: 1 }, botValue: 6, why: 'Streak comes one card sooner.' },
   { id: 'burning_glass', name: 'Burning Glass', rarity: 'uncommon', hour: 'noon', text: 'When you apply Exposed, apply 1 more.', mods: { exposedBonus: 1 }, botValue: 5, why: 'Exposed decks.' },
-  { id: 'zenith_mirror', name: 'Zenith Mirror', rarity: 'rare', hour: 'noon', text: 'Streak 5: Gain 1 Energy. Once per turn.', mods: { zenithEnergy: 1 }, botValue: 6, why: 'Rewards long chains.' },
+  { id: 'zenith_mirror', name: 'Zenith Mirror', rarity: 'rare', hour: 'noon', text: 'Streak 4: Gain 1 Energy. Once per turn.', mods: { zenithEnergy: 1 }, botValue: 6, why: 'Rewards long chains.' },
   // ----------------------------------------------------------------- Gloam
   { id: 'tithe_bowl', name: 'Tithe Bowl', rarity: 'uncommon', hour: 'gloam', text: 'Toll costs 1 less HP.', mods: { tollReduce: 1 }, botValue: 5, why: 'Toll decks.' },
   { id: 'nightshade', name: 'Nightshade Vial', rarity: 'uncommon', hour: 'gloam', text: 'When you apply Wither, apply 1 more.', mods: { witherBonus: 1 }, botValue: 6, why: 'Wither decks.' },
   { id: 'last_ember', name: 'Last Ember', rarity: 'rare', hour: 'gloam', text: 'When an enemy with Wither dies, its Wither moves to another enemy.', mods: { witherTransfer: 1 }, botValue: 5, why: 'Wither carries through group fights.' },
   // -------------------------------------------------------------- Midnight
-  { id: 'star_lens', name: 'Star Lens', rarity: 'uncommon', hour: 'midnight', text: 'Foresee 2 more cards.', mods: { foreseeBonus: 2 }, botValue: 4, why: 'Foresee decks.' },
-  { id: 'owl_quill', name: 'Owl Quill', rarity: 'uncommon', hour: 'midnight', text: 'When you Stall an enemy, draw 1 card.', mods: { stallDraw: 1 }, botValue: 5, why: 'Stall decks.' },
+  { id: 'star_lens', name: 'Star Lens', rarity: 'uncommon', hour: 'midnight', text: 'After you Foresee, draw 1 card.', mods: { foreseeDraw: 1 }, botValue: 4, why: 'Foresee decks.' },
+  { id: 'owl_quill', name: 'Owl Quill', rarity: 'uncommon', hour: 'midnight', text: 'When you Stall an enemy, draw 1 card and gain 4 Block.', mods: { stallDraw: 1, stallBlock: 4 }, botValue: 5, why: 'Stall decks.' },
   { id: 'moon_almanac', name: 'Moon Almanac', rarity: 'rare', hour: 'midnight', text: 'Stalled enemies take 50% more damage.', mods: { stalledVuln: 1 }, botValue: 6, why: 'Turns a Stall into a damage window.' },
   // ----------------------------------------------------------------- Vigil
   { id: 'gate_nail', name: 'Gate Nail', rarity: 'uncommon', hour: 'vigil', text: 'When you gain Ward, gain 4 Block.', mods: { wardBlock: 4 }, botValue: 5, why: 'Ward decks.' },
-  { id: 'briar_gauntlet', name: 'Briar Gauntlet', rarity: 'uncommon', hour: 'vigil', text: 'Start of turn: gain 2 Riposte.', turn: [{ type: 'status', status: 'riposte', stacks: 2 }], botValue: 5, why: 'Riposte decks.' },
+  { id: 'briar_gauntlet', name: 'Briar Gauntlet', rarity: 'uncommon', hour: 'vigil', text: 'Start of turn: gain 1 Riposte.', turn: [{ type: 'status', status: 'riposte', stacks: 1 }], botValue: 5, why: 'Riposte decks.' },
   { id: 'mirror_shield', name: 'Mirror Shield', rarity: 'rare', hour: 'vigil', text: 'Riposte damage also gives you that much Block.', mods: { riposteBlock: 1 }, botValue: 6, why: 'Riposte becomes defense too.' },
   // ------------------------------------------------------------------ boss
   { id: 'second_wick', name: 'Second Wick', rarity: 'boss', text: '+1 Energy each turn. Lose 4 HP after each fight.', mods: { energy: 1, afterFightLoseHp: 4 }, botValue: 9, why: 'Power for attrition.' },

@@ -186,6 +186,8 @@ export interface KeepMods {
   witherTransfer?: number;
   wispDeathBlock?: number;
   stallDraw?: number;
+  stallBlock?: number;
+  foreseeDraw?: number;
   stalledVuln?: number;
   zenithEnergy?: number;
   bankCharge?: number;
