@@ -77,14 +77,14 @@ describe('Charge and riders', () => {
     expect(s.charge.noon).toBe(0);
   });
 
-  it('empties at end of turn except Midnight; Noon deals damage and Vigil gives Block first', () => {
+  it('empties at end of turn except Midnight; 1 leftover Noon Charge converts to nothing', () => {
     const ctx = ctxWith();
     const s = setup(ctx, { hand: ['noon_parry', 'vigil_steady', 'midnight_nightcloak'], enemies: ['dummy_idle'] });
     play(s, ctx, 'noon_parry');
     play(s, ctx, 'vigil_steady');
     play(s, ctx, 'midnight_nightcloak');
     step(s, ctx, { type: 'endTurn' });
-    expect(enemy(s).hp).toBe(99); // 1 Noon Charge -> 1 damage
+    expect(enemy(s).hp).toBe(100); // Noon converts 1 per 2 Charge
     expect(s.charge.noon).toBeUndefined();
     expect(s.charge.vigil).toBeUndefined();
     expect(s.charge.midnight).toBe(1);
@@ -96,7 +96,7 @@ describe('Charge and riders', () => {
     play(s, ctx, 'vigil_lanternswing');
     play(s, ctx, 'vigil_lanternswing');
     step(s, ctx, { type: 'endTurn' });
-    expect(s.player.hp).toBe(42); // 10 damage - 2 Block from Vigil Charge
+    expect(s.player.hp).toBe(41); // 10 damage - 1 Block from 2 Vigil Charge
   });
 
   it('Gloam may pay 2 HP per missing Charge', () => {
@@ -104,7 +104,7 @@ describe('Charge and riders', () => {
     const s = setup(ctx, { hand: ['gloam_lengthening_shadow'], attunement: { gloam: 2 }, hp: 30 });
     play(s, ctx, 'gloam_lengthening_shadow', { useCharge: true });
     expect(s.player.hp).toBe(26);
-    expect(enemy(s).status.wither).toBe(8);
+    expect(enemy(s).status.wither).toBe(6);
   });
 
   it('Dawn gains 1 Charge per Wisp at turn start', () => {
@@ -137,6 +137,15 @@ describe('Wisps', () => {
     expect(s.wisps.map((w) => w.power)).toEqual([3, 4, 3]); // weakest (first 2-power) gained 2
   });
 
+  it('take area damage once per move, not once per hit', () => {
+    const ctx = ctxWith();
+    ctx.content.enemies.dummy_aoe2 = { ...ctx.content.enemies.dummy_aoe!, id: 'dummy_aoe2', moves: [{ id: 'aoe2', name: 'AoE x2', effects: [{ type: 'damage', amount: 3, times: 2, target: 'allFoes' }] }] };
+    const s = setup(ctx, { hand: ['sig_dawn_gloam'], enemies: ['dummy_aoe2'] });
+    play(s, ctx, 'sig_dawn_gloam'); // 4-power Wisp
+    step(s, ctx, { type: 'endTurn' });
+    expect(s.wisps.map((w) => w.power)).toEqual([1]); // 4 - 3, not 4 - 3 - 3
+  });
+
   it('take damage from area attacks and die at 0 power', () => {
     const ctx = ctxWith();
     const s = setup(ctx, { hand: ['dawn_first_light'], attunement: { dawn: 1 }, enemies: ['dummy_aoe'] });
@@ -162,7 +171,7 @@ describe('Keywords', () => {
     for (let i = 0; i < 3; i++) play(s, ctx, 'noon_sunglint');
     const before = enemy(s).hp;
     play(s, ctx, 'noon_hundred_flashes');
-    expect(before - enemy(s).hp).toBe(8); // 4th card: 2 x 4
+    expect(before - enemy(s).hp).toBe(12); // 4th card: 3 x 4
   });
 
   it('Exposed adds 50% to your damage', () => {
@@ -197,8 +206,8 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['gloam_smolder'], attunement: { gloam: 1 }, enemies: ['dummy_idle'] });
     play(s, ctx, 'gloam_smolder');
     step(s, ctx, { type: 'endTurn' });
-    expect(enemy(s).hp).toBe(93);
-    expect(enemy(s).status.wither).toBe(6);
+    expect(enemy(s).hp).toBe(95);
+    expect(enemy(s).status.wither).toBe(4);
   });
 
   it('Hold keeps the card in hand at end of turn', () => {
@@ -214,7 +223,7 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['vigil_lantern_guard'], attunement: { vigil: 1 }, enemies: ['dummy_idle'] });
     play(s, ctx, 'vigil_lantern_guard');
     step(s, ctx, { type: 'endTurn' });
-    expect(s.player.block).toBe(7); // 6 + 1 from Vigil Charge
+    expect(s.player.block).toBe(6); // 1 Vigil Charge converts to nothing
     step(s, ctx, { type: 'endTurn' });
     expect(s.player.block).toBe(0);
   });

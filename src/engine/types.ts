@@ -22,13 +22,13 @@ export type ColorMap = Partial<Record<ColorId, number>>;
 export type ChargeQuirk =
   /** Start of turn (after Grow): gain 1 Charge of this color per Wisp. */
   | 'chargePerWisp'
-  /** End of turn: each unspent Charge of this color deals 1 damage to the front enemy. */
+  /** End of turn: every rules.quirkChargeDivisor unspent Charge of this color deal 1 damage to the front enemy. */
   | 'chargeToDamage'
   /** Paying this color's Charge cost: 2 HP may stand in for each missing Charge. */
   | 'hpForCharge'
   /** This color's Charge does not empty at end of turn (capped by persistentChargeCap). */
   | 'chargePersists'
-  /** End of turn: each unspent Charge of this color gives 1 Block. */
+  /** End of turn: every rules.quirkChargeDivisor unspent Charge of this color give 1 Block. */
   | 'chargeToBlock';
 
 export type StatusId =

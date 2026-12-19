@@ -55,6 +55,9 @@ const CHARGE_VALUE: Record<string, number> = {
   hpForCharge: 0.2,
 };
 
+/** Value of 1 Energy that can still be spent on a card in hand this turn. */
+const ENERGY_VALUE = 3;
+
 /** Heuristic value of a state from the player's point of view, before ending the turn. */
 export function evaluate(s: CombatState, ctx: Ctx): number {
   if (s.phase === 'won') return 1e6 + s.player.hp * 10;
@@ -105,7 +108,16 @@ export function evaluate(s: CombatState, ctx: Ctx): number {
   v -= (p.status.exposed ?? 0) * incoming * 0.3;
 
   for (const c of ctx.content.colors) v += (s.charge[c.id] ?? 0) * (CHARGE_VALUE[c.quirk] ?? 0.2);
-  for (const inst of s.hand) if (!isGated(s, ctx, inst)) v += 1;
+  // Cards in hand and the Energy to play them are worth something while the
+  // turn runs; without this the bot never plays Energy or draw cards.
+  let affordable = 0;
+  for (const inst of s.hand) {
+    if (isGated(s, ctx, inst)) continue;
+    v += 1.5;
+    const cost = getCard(ctx.content, inst.defId).cost;
+    if (cost > 0 && cost <= s.energy) affordable++;
+  }
+  v += ENERGY_VALUE * Math.min(s.energy, affordable);
   return v;
 }
 

@@ -560,8 +560,9 @@ function checkPlayLoose(s: CombatState, inst: CardInstance): boolean {
 function ChargeOrb({ color, n, wisps, onTap }: { color: string; n: number; wisps: number; onTap: () => void }) {
   const quirk = colorDef(color)?.quirk;
   let hint = '';
-  if (quirk === 'chargeToDamage' && n > 0) hint = `${n} dmg`;
-  if (quirk === 'chargeToBlock' && n > 0) hint = `${n} blk`;
+  const conv = Math.floor(n / ctx.rules.quirkChargeDivisor);
+  if (quirk === 'chargeToDamage' && conv > 0) hint = `${conv} dmg`;
+  if (quirk === 'chargeToBlock' && conv > 0) hint = `${conv} blk`;
   if (quirk === 'chargePersists' && n > 0) hint = 'kept';
   if (quirk === 'chargePerWisp' && wisps > 0) hint = `+${wisps}/turn`;
   if (quirk === 'hpForCharge') hint = 'HP pays';
@@ -839,10 +840,10 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
     const cd = colorDef(info.color);
     const QUIRK: Record<string, string> = {
       chargePerWisp: 'Gain 1 Charge per Wisp at the start of your turn.',
-      chargeToDamage: 'At end of turn, each unspent Charge deals 1 to the front enemy.',
+      chargeToDamage: 'At end of turn, every 2 unspent Charge deal 1 damage to the front enemy.',
       hpForCharge: 'Riders can take 2 HP for each missing Charge.',
       chargePersists: 'Kept between turns (max 6).',
-      chargeToBlock: 'At end of turn, each unspent Charge gives 1 Block.',
+      chargeToBlock: 'At end of turn, every 2 unspent Charge give 1 Block.',
     };
     return (
       <Sheet title={`${cd?.name} Charge: ${s.charge[info.color] ?? 0}`} subtitle={cd?.fantasy} onClose={onClose}>

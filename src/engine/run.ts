@@ -310,6 +310,11 @@ function advance(run: RunState, ctx: Ctx) {
 }
 
 /** Cards that can appear as rewards or in shops. */
+/** Colorless Chorus cards are only offered once the deck has 3 or more Hours. */
+function needsChorus3(c: CardDef): boolean {
+  return c.colors.length === 0 && c.effects.some((e) => e.type === 'if' && 'chorus' in e.cond && e.cond.chorus >= 3);
+}
+
 export function rewardPool(ctx: Ctx): CardDef[] {
   return Object.values(ctx.content.cards).filter((c) => c.rarity !== 'basic');
 }
@@ -320,7 +325,9 @@ export function rewardPool(ctx: Ctx): CardDef[] {
  */
 export function rollOffers(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'boss' | 'shop', n: number, filter: boolean): string[] {
   const all = rewardPool(ctx);
-  const ok = (c: CardDef) => !filter || shortfall(c, attunementNow(run, ctx, [...run.deck, c.id])) <= ctx.rules.rewardSlack;
+  const deckColors = new Set(run.deck.flatMap((id) => getCard(ctx.content, id).colors));
+  const ok = (c: CardDef) =>
+    (!needsChorus3(c) || deckColors.size >= 3) && (!filter || shortfall(c, attunementNow(run, ctx, [...run.deck, c.id])) <= ctx.rules.rewardSlack);
   const byRarity = (r: Rarity) => all.filter((c) => c.rarity === r && ok(c));
   const commons = byRarity('common');
   const rares = byRarity('rare');

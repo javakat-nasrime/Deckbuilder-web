@@ -33,6 +33,8 @@ export interface Rules {
   /** Charge gained per card played, per color of the card. */
   chargePerPlay: number;
   chargeCap: number;
+  /** Noon/Vigil end-of-turn quirks convert 1 per this many leftover Charge. */
+  quirkChargeDivisor: number;
   /** Cap for colors with the chargePersists quirk. */
   persistentChargeCap: number;
   /** If true, a card's own Charge is added before its rider is paid. */
@@ -53,6 +55,7 @@ export const DEFAULT_RULES: Rules = {
   channelPerTurn: 1,
   chargePerPlay: 1,
   chargeCap: 10,
+  quirkChargeDivisor: 2,
   persistentChargeCap: 6,
   chargeSelfFunds: false,
   channelCharge: 1,
