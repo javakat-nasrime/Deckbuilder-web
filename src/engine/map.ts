@@ -152,5 +152,5 @@ function rollRoom(rng: HasRng, n: MapNode, parents: MapNode[], all: MapNode[], s
     if (siblings.some((id) => all[id]!.type === t) && tries < 20) continue;
     return t;
   }
-  return (['fight', 'event', 'shop'] as NodeType[]).find(allowed) ?? 'fight';
+  return (['fight', 'event', 'shop', 'elite', 'rest'] as NodeType[]).find(allowed) ?? 'fight';
 }
