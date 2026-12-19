@@ -104,7 +104,7 @@ describe('Charge and riders', () => {
     const s = setup(ctx, { hand: ['gloam_lengthening_shadow'], attunement: { gloam: 2 }, hp: 30 });
     play(s, ctx, 'gloam_lengthening_shadow', { useCharge: true });
     expect(s.player.hp).toBe(26);
-    expect(enemy(s).status.wither).toBe(6);
+    expect(enemy(s).status.wither).toBe(8);
   });
 
   it('Dawn gains 1 Charge per Wisp at turn start', () => {
@@ -178,6 +178,7 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['gloam_blood_lantern'], attunement: { gloam: 2 }, hp: 20 });
     play(s, ctx, 'gloam_blood_lantern');
     expect(s.player.hp).toBe(18);
+    expect(enemy(s).hp).toBe(86);
     const t = setup(ctx, { hand: ['gloam_blood_lantern'], attunement: { gloam: 2 }, hp: 2 });
     expect(checkPlay(t, ctx, uidOf(t, 'gloam_blood_lantern'), enemy(t).uid)).toEqual({ ok: false, reason: 'toll' });
   });
@@ -196,8 +197,8 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['gloam_smolder'], attunement: { gloam: 1 }, enemies: ['dummy_idle'] });
     play(s, ctx, 'gloam_smolder');
     step(s, ctx, { type: 'endTurn' });
-    expect(enemy(s).hp).toBe(94);
-    expect(enemy(s).status.wither).toBe(5);
+    expect(enemy(s).hp).toBe(93);
+    expect(enemy(s).status.wither).toBe(6);
   });
 
   it('Hold keeps the card in hand at end of turn', () => {
@@ -213,7 +214,7 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['vigil_lantern_guard'], attunement: { vigil: 1 }, enemies: ['dummy_idle'] });
     play(s, ctx, 'vigil_lantern_guard');
     step(s, ctx, { type: 'endTurn' });
-    expect(s.player.block).toBe(8); // 7 + 1 from Vigil Charge
+    expect(s.player.block).toBe(7); // 6 + 1 from Vigil Charge
     step(s, ctx, { type: 'endTurn' });
     expect(s.player.block).toBe(0);
   });
@@ -223,7 +224,7 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['vigil_thousand_answers'], attunement: { vigil: 4 } });
     play(s, ctx, 'vigil_thousand_answers');
     step(s, ctx, { type: 'endTurn' });
-    expect(enemy(s).hp).toBe(92);
+    expect(enemy(s).hp).toBe(94);
     expect(s.player.status.riposte).toBeUndefined();
   });
 

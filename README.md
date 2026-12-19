@@ -54,15 +54,15 @@ Rules choices made where the spec was silent: a card's own Charge is added after
 
 ## First simulation results
 
-Full tables: [docs/sim-results-2026-12-19.md](docs/sim-results-2026-12-19.md). Bots are greedy and content numbers are placeholders, so absolute win rates are low (2 to 8%) and average floor reached (out of 45) is the steadier measure.
+Full tables: [docs/sim-results-2026-12-19.md](docs/sim-results-2026-12-19.md). Bots are greedy and content numbers are placeholders, so absolute win rates are low (1 to 7%) and average floor reached (out of 45) is the steadier measure.
 
-- **Dead cards are rare under the working design.** With weighted pips and slack 1, about 1% of cards in hand are gated and 5% of turns start with one. Slack 0 brings that near 0%; turning filtering off roughly doubles it.
-- **Raw count punishes thinning, as predicted.** The thin-deck bot under `raw` reaches floor 19.8 (vs 24.2 under `weighted`) and starts 20% of turns with a gated card, because removing basics lowers Attunement.
-- **Weighted pips does not reward big decks.** Thin decks win more often than thick ones (6.2% vs 2.5%), though they die earlier more often.
-- **High-water is identical to weighted** in every metric, because the bots only remove basics, which carry 0 pips. It only matters if players remove pipped cards, so it adds a rule for no observed benefit.
-- **Share of deck did best overall** (floor 27.4 to 28.2, best thin-deck results), but thick decks under it carry the most gated cards (0.53 per deck). It is a viable alternative if thinning should be rewarded more strongly.
-- **Channel barely matters** while filtering is on: about 0.24 uses per fight, with no measurable effect on results.
-- **Color balance is off:** Vigil pairs are strongest (Dawn + Vigil 14% wins, floor 33.9), Gloam pairs weakest (0 to 1%, floor 19 to 21). Toll and HP-for-Charge cost too much HP across a run. Midnight's banked Charge gets the most rider use (3 to 4 Charge per fight).
+- **Dead cards are rare under the working design.** With weighted pips and slack 1, about 1% of cards in hand are gated and 5% of turns start with one. Slack 0 brings that near 0%; turning filtering off nearly doubles it.
+- **Raw count punishes thinning, as predicted.** The thin-deck bot under `raw` reaches floor 19.7 (vs 24.9 under `weighted`) and starts 20% of turns with a gated card, because removing basics lowers Attunement.
+- **Weighted pips does not reward big decks.** Thin decks win more often than thick ones (4.5% vs 1.8%), though they die earlier more often.
+- **High-water is identical to weighted** in every metric, because the bots only remove basics, which carry 0 pips. Decision (2026-12-19): keep weighted pips without high-water. The formula stays selectable for the simulator.
+- **Share of deck did slightly better** (floor 28.0 to 28.9, best thin-deck results), but thick decks under it carry the most gated cards (0.59 per deck). It is the alternative if thinning should pay off more.
+- **Channel barely matters** while filtering is on: about 0.23 uses per fight, with no measurable effect on results.
+- **Color balance after the first pass:** Gloam was buffed (lower Toll, stronger Wither, a healing common, Siphon Dusk) and Vigil trimmed (Riposte and Block numbers). The spread of average floor across pairs narrowed from 19.3–34.0 to 23.2–31.9. Vigil pairs still reach the furthest; Dawn + Midnight and Dawn + Gloam are now the weakest.
 
 ## License
 
