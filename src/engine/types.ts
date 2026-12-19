@@ -8,7 +8,7 @@
 /** Color ids are content-defined strings (see src/content/colors.ts). */
 export type ColorId = string;
 
-export type Rarity = 'basic' | 'common' | 'rare';
+export type Rarity = 'basic' | 'common' | 'uncommon' | 'rare';
 
 export type CardType = 'attack' | 'skill' | 'power';
 
@@ -130,6 +130,10 @@ export interface CardDef {
   text: string;
   /** Rough card strength for the drafting bot (1-10). Not shown to players. */
   rating: number;
+  /** Kindled (upgraded) copy: id is `${base}+`. See src/content/kindle.ts. */
+  kindled?: boolean;
+  /** Kindled copies: the id of the card they upgrade. */
+  base?: string;
 }
 
 export interface EnemyMove {
@@ -162,6 +166,41 @@ export interface EnemyDef {
 export interface CardInstance {
   uid: number;
   defId: string;
+}
+
+/** Keepsake (relic) numbers summed over the keepsakes a run holds. See keepsakes.ts. */
+export interface KeepMods {
+  summonBonus?: number;
+  witherBonus?: number;
+  exposedBonus?: number;
+  tollReduce?: number;
+  foreseeBonus?: number;
+  /** The first card each turn counts this many extra cards played. */
+  streakHead?: number;
+  chorusBonus?: number;
+  wardBlock?: number;
+  riposteBlock?: number;
+  fadeBlock?: number;
+  firstAttack?: number;
+  kindledCharge?: number;
+  witherTransfer?: number;
+  wispDeathBlock?: number;
+  stallDraw?: number;
+  stalledVuln?: number;
+  zenithEnergy?: number;
+  bankCharge?: number;
+  lowHpBlock?: number;
+  startExposed?: number;
+  everyThird?: number;
+  startCharge?: number;
+  /** Run level. */
+  energy?: number;
+  hearthHeal?: number;
+  fightGold?: number;
+  rewardCards?: number;
+  afterFightLoseHp?: number;
+  kindleHeal?: number;
+  crowned?: number;
 }
 
 export interface Fighter {
@@ -240,6 +279,14 @@ export interface CombatState {
   minPip?: number;
   /** Major Hour whose gift (gifts.ts) is active this fight. */
   gift?: ColorId;
+  /** Gift is the Crowned (boss keepsake) version. */
+  crowned?: boolean;
+  /** Keepsake numbers for this fight (absent = none). */
+  mods?: KeepMods;
+  /** Keepsake one-shots used this fight or turn. */
+  used?: { firstAttack?: boolean; lowHp?: boolean; zenith?: boolean; bonus?: number };
+  /** Keepsake ids held this fight. */
+  keeps?: string[];
   attunement: ColorMap;
   charge: ColorMap;
   drawPile: CardInstance[]; // top of pile = end of array

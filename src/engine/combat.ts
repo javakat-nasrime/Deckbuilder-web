@@ -18,7 +18,8 @@
  * first and is what UI code should call.
  */
 import { meetsGate } from './attunement.js';
-import { GIFTS } from './gifts.js';
+import { GIFTS, giftOf } from './gifts.js';
+import { keepsakeDef, sumMods } from './keepsakes.js';
 import { ANY, crystalCost, majorCrystals, offColorPips, crystalsForTurn, payCrystals, wheelWeights } from './crystals.js';
 import { effectTarget, getCard, getEnemy, isTargeted } from './content.js';
 import { int, next, pick, shuffle } from './rng.js';
@@ -55,6 +56,12 @@ export interface CombatSetup {
   log?: boolean;
   /** rules.wheelSplit 'major': [major, minor]. */
   wheelHours?: ColorId[];
+  /** Keepsakes held (rules.progression). */
+  keepsakes?: readonly string[];
+  /** Gift granted regardless of mana model (rules.progression.startGift). */
+  gift?: ColorId;
+  /** The run's Hours (Tinder Pouch). Defaults to wheelHours. */
+  hours?: readonly ColorId[];
 }
 
 type Source = { kind: 'player' } | { kind: 'enemy'; uid: number; dmgMult: number };
@@ -107,6 +114,14 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
       if (ctx.rules.majorGift && GIFTS[s.wheelHours[0]!]) s.gift = s.wheelHours[0];
     }
   }
+  if (setup.gift) s.gift = setup.gift;
+  if (setup.keepsakes?.length) {
+    s.keeps = [...setup.keepsakes];
+    s.mods = sumMods(s.keeps);
+    s.used = {};
+    if (s.mods.crowned) s.crowned = true;
+    if (s.mods.startExposed) s.player.status.exposed = s.mods.startExposed;
+  }
   s.drawPile = setup.deck.map((defId) => ({ uid: s.nextUid++, defId }));
   shuffle(s, s.drawPile);
   for (const id of setup.enemies) {
@@ -129,9 +144,16 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
     e.intent = def.pattern === 'cycle' ? int(s, 0, def.moves.length - 1) : chooseRandomMove(s, def.moves.length, -1);
     s.enemies.push(e);
   }
-  const fightGift = s.gift ? GIFTS[s.gift]?.fight : undefined;
+  const fightGift = giftOf(s.gift, s.crowned)?.fight;
   if (fightGift) resolveEffects(s, ctx, PLAYER, fightGift, undefined);
   startPlayerTurn(s, ctx);
+  // Keepsakes act after the first draw, so Ward from them lasts into turn 2.
+  for (const id of s.keeps ?? []) {
+    const f = keepsakeDef(id).fight;
+    if (f) resolveEffects(s, ctx, PLAYER, f, undefined);
+  }
+  const sc = s.mods?.startCharge ?? 0;
+  if (sc) for (const h of setup.hours ?? setup.wheelHours ?? []) gainCharge(s, ctx, h, sc);
   return s;
 }
 
@@ -164,6 +186,11 @@ function gainCharge(s: CombatState, ctx: Ctx, color: ColorId, n: number) {
   s.charge[color] = Math.min(chargeCap(ctx, color), (s.charge[color] ?? 0) + n);
 }
 
+/** Toll after keepsakes (Tithe Bowl). */
+export function tollOf(s: CombatState, card: CardDef): number {
+  return Math.max(0, (card.toll ?? 0) - (s.mods?.tollReduce ?? 0));
+}
+
 export type PlayCheck =
   | { ok: true }
   | { ok: false; reason: 'notInHand' | 'phase' | 'pending' | 'energy' | 'gate' | 'toll' | 'target' };
@@ -176,7 +203,7 @@ export function checkPlay(s: CombatState, ctx: Ctx, uid: number, target?: number
   const card = getCard(ctx.content, inst.defId);
   if (!meetsGate(card, s.attunement) && !s.crystals) return { ok: false, reason: 'gate' };
   if (costNow(s, card) > s.energy) return { ok: false, reason: 'energy' };
-  if (card.toll && s.player.hp <= card.toll) return { ok: false, reason: 'toll' };
+  if (tollOf(s, card) && s.player.hp <= tollOf(s, card)) return { ok: false, reason: 'toll' };
   if (isTargeted(card)) {
     const t = s.enemies.find((e) => e.uid === target);
     if (!t || t.hp <= 0) return { ok: false, reason: 'target' };
@@ -214,7 +241,7 @@ export function riderPayment(s: CombatState, ctx: Ctx, card: CardDef): { charge:
   const hpQuirk = ctx.content.colors.find((c) => c.id === r.color)?.quirk === 'hpForCharge';
   if (!hpQuirk) return null;
   const hp = 2 * missing;
-  if (s.player.hp <= hp + (card.toll ?? 0)) return null;
+  if (s.player.hp <= hp + tollOf(s, card)) return null;
   return { charge: pool, hp };
 }
 
@@ -242,7 +269,7 @@ export function legalActions(s: CombatState, ctx: Ctx): CombatAction[] {
       continue;
     }
     if (costNow(s, card) > s.energy) continue;
-    if (card.toll && s.player.hp <= card.toll) continue;
+    if (tollOf(s, card) && s.player.hp <= tollOf(s, card)) continue;
     const chargeOpts = riderPayment(s, ctx, card) ? [false, true] : [false];
     for (const useCharge of chargeOpts) {
       if (isTargeted(card)) for (const t of targets) out.push({ type: 'play', uid: inst.uid, target: t, useCharge });
@@ -294,11 +321,12 @@ function playCard(s: CombatState, ctx: Ctx, uid: number, target: number | undefi
     s.energy = s.crystals.length;
   } else s.energy -= card.cost;
   s.hand.splice(idx, 1);
-  if (card.toll) loseHpOf(s, s.player, card.toll);
+  if (tollOf(s, card)) loseHpOf(s, s.player, tollOf(s, card));
   log(s, `Play ${card.name}${pay ? ' (rider)' : ''}`);
 
+  const extra = card.kindled ? (s.mods?.kindledCharge ?? 0) : 0;
   const gain = () => {
-    for (const c of card.colors) gainCharge(s, ctx, c, ctx.rules.chargePerPlay);
+    for (const c of card.colors) gainCharge(s, ctx, c, ctx.rules.chargePerPlay + extra);
   };
   if (ctx.rules.chargeSelfFunds) gain();
   if (pay && card.charge) {
@@ -308,8 +336,16 @@ function playCard(s: CombatState, ctx: Ctx, uid: number, target: number | undefi
   }
   if (!ctx.rules.chargeSelfFunds) gain();
 
-  s.cardsPlayedThisTurn++;
+  s.cardsPlayedThisTurn += s.cardsPlayedThisTurn === 0 ? 1 + (s.mods?.streakHead ?? 0) : 1;
   s.stats.cardsPlayed++;
+  if (s.mods?.zenithEnergy && s.used && !s.used.zenith && s.cardsPlayedThisTurn >= 5) {
+    s.used.zenith = true;
+    gainEnergy(s, 1);
+  }
+  if (card.type === 'attack' && s.mods?.firstAttack && s.used && !s.used.firstAttack) {
+    s.used.firstAttack = true;
+    s.used.bonus = s.mods.firstAttack;
+  }
   for (const c of card.colors) if (!s.colorsPlayedThisTurn.includes(c)) s.colorsPlayedThisTurn.push(c);
   for (const e of aliveEnemies(s)) if (e.status.bristle) e.block += e.status.bristle;
 
@@ -330,7 +366,7 @@ function runCardEffects(
   for (let i = 0; i < effects.length; i++) {
     const e = effects[i] as Effect;
     if (e.type === 'foresee') {
-      const n = Math.min(e.n, s.drawPile.length);
+      const n = Math.min(e.n + (s.mods?.foreseeBonus ?? 0), s.drawPile.length);
       if (n === 0) continue;
       const cards = s.drawPile.splice(s.drawPile.length - n, n).reverse(); // [0] = top
       s.pending = { type: 'foresee', cards, rest: effects.slice(i + 1), target, card: inst, cardDest: dest };
@@ -340,6 +376,8 @@ function runCardEffects(
     if (s.phase !== 'player') break;
   }
   (dest === 'faded' ? s.fadedPile : s.discardPile).push(inst);
+  if (s.used) s.used.bonus = 0;
+  if (dest === 'faded' && s.mods?.fadeBlock && getCard(ctx.content, inst.defId).fade) s.player.block += s.mods.fadeBlock;
   checkEnd(s);
 }
 
@@ -390,14 +428,19 @@ function endTurn(s: CombatState, ctx: Ctx) {
   // 2. Charge quirks, in the order the spec fixes: damage, Block, then empty.
   // Noon and Vigil convert leftover Charge at 1 per `quirkChargeDivisor`.
   const conv = (c: string) => Math.floor((s.charge[c] ?? 0) / ctx.rules.quirkChargeDivisor);
-  for (const c of quirkColors(ctx, 'chargeToDamage')) {
-    const n = conv(c);
-    const f = frontEnemy(s);
-    if (n > 0 && f) hit(s, null, f, n, false, 1);
+  if (s.mods?.bankCharge) {
+    // Banked Coals: all Charge carries over, capped, and no quirk converts it.
+    for (const c of Object.keys(s.charge)) s.charge[c] = Math.min(ctx.rules.persistentChargeCap, s.charge[c] ?? 0);
+  } else {
+    for (const c of quirkColors(ctx, 'chargeToDamage')) {
+      const n = conv(c);
+      const f = frontEnemy(s);
+      if (n > 0 && f) hit(s, null, f, n, false, 1);
+    }
+    for (const c of quirkColors(ctx, 'chargeToBlock')) s.player.block += conv(c);
+    const keep = new Set(quirkColors(ctx, 'chargePersists'));
+    for (const c of Object.keys(s.charge)) if (!keep.has(c)) delete s.charge[c];
   }
-  for (const c of quirkColors(ctx, 'chargeToBlock')) s.player.block += conv(c);
-  const keep = new Set(quirkColors(ctx, 'chargePersists'));
-  for (const c of Object.keys(s.charge)) if (!keep.has(c)) delete s.charge[c];
 
   // 3. Discard the hand, except Hold cards.
   const kept: CardInstance[] = [];
@@ -438,8 +481,14 @@ function startPlayerTurn(s: CombatState, ctx: Ctx) {
   s.turn++;
   s.stats.turns++;
   startOfOwnTurn(s.player);
-  const turnGift = s.gift ? GIFTS[s.gift]?.turn : undefined;
+  const turnGift = giftOf(s.gift, s.crowned)?.turn;
   if (turnGift) resolveEffects(s, ctx, PLAYER, turnGift, undefined);
+  if (s.used) s.used.zenith = false;
+  for (const id of s.keeps ?? []) {
+    const k = keepsakeDef(id);
+    if (k.turn) resolveEffects(s, ctx, PLAYER, k.turn, undefined);
+    if (k.turnNoWisp && s.wisps.length === 0) resolveEffects(s, ctx, PLAYER, k.turnNoWisp, undefined);
+  }
   const allGrow = s.player.status.wispGrowth ?? 0;
   for (const w of s.wisps) w.power += w.grow + allGrow;
   for (const c of quirkColors(ctx, 'chargePerWisp')) if (s.wisps.length) gainCharge(s, ctx, c, s.wisps.length);
@@ -450,15 +499,22 @@ function startPlayerTurn(s: CombatState, ctx: Ctx) {
     s.crystals = [...colored, ...Array.from({ length: wild }, () => ANY)];
     s.energy = s.crystals.length;
   }
+  const big = !!s.mods?.everyThird && s.turn % 3 === 0;
+  if (big) gainEnergy(s, 1);
   s.cardsPlayedThisTurn = 0;
   s.colorsPlayedThisTurn = [];
   s.channelsThisTurn = 0;
-  draw(s, ctx, ctx.rules.handSize);
+  draw(s, ctx, ctx.rules.handSize + (big ? 2 : 0));
   let gated = 0;
   for (const inst of s.hand) if (isGated(s, ctx, inst)) gated++;
   s.stats.handCardTurns += s.hand.length;
   s.stats.gatedCardTurns += gated;
   if (gated > 0) s.stats.turnsWithGated++;
+}
+
+function gainEnergy(s: CombatState, n: number) {
+  s.energy += n;
+  if (s.crystals) for (let i = 0; i < n; i++) s.crystals.push(ANY);
 }
 
 function startOfOwnTurn(f: Fighter) {
@@ -529,7 +585,7 @@ function scaleValue(s: CombatState, src: Fighter, target: Fighter | undefined, s
 
 function checkCond(s: CombatState, c: Condition): boolean {
   if ('streak' in c) return s.cardsPlayedThisTurn >= c.streak;
-  if ('chorus' in c) return s.colorsPlayedThisTurn.length >= c.chorus;
+  if ('chorus' in c) return s.colorsPlayedThisTurn.length + (s.mods?.chorusBonus ?? 0) >= c.chorus;
   return s.wisps.length > 0;
 }
 
@@ -545,7 +601,11 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
         const times = e.times ?? 1;
         for (let i = 0; i < times; i++) {
           for (const t of resolveTargets(s, src, spec, chosen)) {
-            const base = e.amount + (e.scale ? scaleValue(s, self, t, e.scale) : 0);
+            let base = e.amount + (e.scale ? scaleValue(s, self, t, e.scale) : 0);
+            if (src.kind === 'player' && s.used?.bonus) {
+              base += s.used.bonus;
+              s.used.bonus = 0;
+            }
             hit(s, self, t, base, e.pierce ?? false, mult);
           }
           if (s.player.hp <= 0) return;
@@ -561,7 +621,13 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
       }
       case 'status': {
         const spec = effectTarget(e) ?? 'target';
-        for (const t of resolveTargets(s, src, spec, chosen)) addStatus(t, e.status, e.stacks);
+        let n = e.stacks;
+        if (src.kind === 'player' && s.mods) {
+          if (e.status === 'wither' && spec !== 'self') n += s.mods.witherBonus ?? 0;
+          if (e.status === 'exposed' && spec !== 'self') n += s.mods.exposedBonus ?? 0;
+          if (e.status === 'ward' && s.mods.wardBlock) s.player.block += s.mods.wardBlock;
+        }
+        for (const t of resolveTargets(s, src, spec, chosen)) addStatus(t, e.status, n);
         break;
       }
       case 'draw':
@@ -583,7 +649,7 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
         if (src.kind === 'player') gainCharge(s, ctx, e.color, e.n);
         break;
       case 'summon':
-        if (src.kind === 'player') summon(s, e.power, e.grow ?? 0);
+        if (src.kind === 'player') summon(s, e.power + (s.mods?.summonBonus ?? 0), e.grow ?? 0);
         break;
       case 'growWisps':
         for (const w of s.wisps) w.power += e.n;
@@ -599,6 +665,7 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
       case 'stall':
         if (src.kind === 'player') {
           for (const t of resolveTargets(s, src, effectTarget(e) ?? 'target', chosen)) (t as EnemyState).stalled = true;
+          if (s.mods?.stallDraw) draw(s, ctx, s.mods.stallDraw);
         }
         break;
       case 'if':
@@ -638,11 +705,15 @@ export function hitDamage(src: Fighter | null, target: Fighter, base: number, mu
 }
 
 function hit(s: CombatState, src: Fighter | null, target: Fighter, base: number, pierce: boolean, mult: number) {
-  takeDamage(s, target, hitDamage(src, target, base, mult), pierce);
+  // Moon Almanac: a Stalled enemy takes 50% more damage.
+  const vuln = s.mods?.stalledVuln && target !== s.player && (target as EnemyState).stalled ? 1.5 : 1;
+  takeDamage(s, target, Math.floor(hitDamage(src, target, base, mult) * vuln), pierce);
   // Riposte: the player answers each enemy hit.
   const rip = target.status.riposte ?? 0;
   if (target === s.player && src && src !== s.player && rip > 0 && src.hp > 0) {
-    takeDamage(s, src, hitDamage(null, src, rip), false);
+    const d = hitDamage(null, src, rip);
+    takeDamage(s, src, d, false);
+    if (s.mods?.riposteBlock) s.player.block += d;
   }
 }
 
@@ -651,7 +722,9 @@ function hitWisps(s: CombatState, src: Fighter, base: number, mult: number) {
   const d = hitDamage(src, { hp: 0, maxHp: 0, block: 0, status: {} }, base, mult);
   for (const w of s.wisps) w.power -= d;
   const last = s.wisps[s.lastWisp];
+  const before = s.wisps.length;
   s.wisps = s.wisps.filter((w) => w.power > 0);
+  if (s.mods?.wispDeathBlock) s.player.block += s.mods.wispDeathBlock * (before - s.wisps.length);
   s.lastWisp = last ? s.wisps.indexOf(last) : -1;
 }
 
@@ -659,13 +732,35 @@ function takeDamage(s: CombatState, f: Fighter, d: number, pierce: boolean) {
   const absorbed = pierce ? 0 : Math.min(f.block, d);
   f.block -= absorbed;
   const lost = d - absorbed;
+  const was = f.hp;
   f.hp -= lost;
   if (f === s.player) s.stats.damageTaken += lost;
+  afterHpLoss(s, f, was);
 }
 
 function loseHpOf(s: CombatState, f: Fighter, n: number) {
+  const was = f.hp;
   f.hp -= n;
   if (f === s.player) s.stats.damageTaken += n;
+  afterHpLoss(s, f, was);
+}
+
+/** Keepsakes that watch HP: Oil Flask (player), Last Ember (enemy deaths). */
+function afterHpLoss(s: CombatState, f: Fighter, was: number) {
+  const m = s.mods;
+  if (!m) return;
+  if (f === s.player) {
+    if (m.lowHpBlock && s.used && !s.used.lowHp && f.hp > 0 && f.hp * 2 < f.maxHp && was * 2 >= f.maxHp) {
+      s.used.lowHp = true;
+      f.block += m.lowHpBlock;
+    }
+    return;
+  }
+  if (m.witherTransfer && was > 0 && f.hp <= 0 && (f.status.wither ?? 0) > 0) {
+    const to = s.enemies.find((e) => e !== f && e.hp > 0);
+    if (to) addStatus(to, 'wither', f.status.wither ?? 0);
+    delete f.status.wither;
+  }
 }
 
 function addStatus(f: Fighter, st: StatusId, n: number) {

@@ -15,6 +15,52 @@ export type AttunementFormula =
   | 'highwater';
 
 /**
+ * Relics (keepsakes), a third rarity and card upgrades (Kindle). Prototype,
+ * off in the live rules until MFR picks a design.
+ */
+export interface ProgressionRules {
+  /** Uncommon becomes its own reward tier with these odds (rest after rare = common). */
+  rarity3: boolean;
+  uncommonChance: { fight: number; elite: number; boss: number; shop: number };
+  /** Hearths offer Rest or Kindle a card. */
+  kindle: boolean;
+  /** Chance per offered card to arrive already Kindled, by act. */
+  actKindleChance: [number, number, number];
+  /** Dread card rewards: one of the cards arrives Kindled. */
+  eliteKindledCard: boolean;
+  keepsakes: boolean;
+  /** Keepsakes to choose from after a Dread (pick 1). */
+  eliteKeepsakeChoices: number;
+  /** Boss keepsakes to choose from after acts 1 and 2 (pick 1). */
+  bossKeepsakeChoices: number;
+  /** Caches hold a common or uncommon keepsake instead of gold. */
+  cacheKeepsake: boolean;
+  /** Peddlers sell one keepsake. */
+  shopKeepsake: boolean;
+  /** The lead Hour's gift is the starting keepsake under any mana model. */
+  startGift: boolean;
+  /** Keepsake rarity weights for Dread offers [common, uncommon, rare]. */
+  eliteKeepWeights: [number, number, number];
+  keepPrice: { common: number; uncommon: number; rare: number };
+}
+
+export const PROGRESSION: ProgressionRules = {
+  rarity3: true,
+  uncommonChance: { fight: 0.37, elite: 0.5, boss: 0, shop: 0.4 },
+  kindle: true,
+  actKindleChance: [0, 0.12, 0.25],
+  eliteKindledCard: true,
+  keepsakes: true,
+  eliteKeepsakeChoices: 2,
+  bossKeepsakeChoices: 3,
+  cacheKeepsake: true,
+  shopKeepsake: true,
+  startGift: true,
+  eliteKeepWeights: [0.5, 0.35, 0.15],
+  keepPrice: { common: 150, uncommon: 190, rare: 250 },
+};
+
+/**
  * Tunable rules. Everything the simulator wants to compare lives here rather
  * than being hard-coded, so a variant is one object away.
  */
@@ -113,6 +159,8 @@ export interface Rules {
   baseEnergy: number;
   playerMaxHp: number;
   maxHandSize: number;
+  /** Relics, rarity tier and upgrades (prototype). null = off. */
+  progression: ProgressionRules | null;
 }
 
 /**
@@ -152,6 +200,7 @@ export const DEFAULT_RULES: Rules = {
   baseEnergy: 3,
   playerMaxHp: 80,
   maxHandSize: 10,
+  progression: null,
 };
 
 /**

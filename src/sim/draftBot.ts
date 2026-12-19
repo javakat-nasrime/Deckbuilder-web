@@ -8,7 +8,8 @@
 import { shortfall } from '../engine/attunement.js';
 import { getCard } from '../engine/content.js';
 import type { Ctx } from '../engine/rules.js';
-import { attunementNow, mapChoices, removePrice, type RunAction, type RunState } from '../engine/run.js';
+import { attunementNow, kindledIdOf, kindleTargets, mapChoices, removePrice, type RunAction, type RunState } from '../engine/run.js';
+import { keepsakeDef } from '../engine/keepsakes.js';
 import { CARD_VALUES } from './cardValues.js';
 
 export interface Strategy {
@@ -37,8 +38,10 @@ export function pickScore(run: RunState, ctx: Ctx, cardId: string): number {
   const c = getCard(ctx.content, cardId);
   // Measured strength from the card audit (0 = as good as a basic attack),
   // mapped onto the old rating scale; hand-set rating only as a fallback.
-  const measured = CARD_VALUES[cardId];
+  const measured = CARD_VALUES[c.base ?? cardId];
   let v = measured === undefined ? c.rating : 4 + measured / 8;
+  // Kindled: worth about a third more than the base card's edge over a basic.
+  if (c.kindled) v += 0.6;
   const off = c.colors.filter((x) => !run.colors.includes(x)).length;
   v -= off * 3;
   const short = shortfall(c, attunementNow(run, ctx, [...run.deck, cardId]));
@@ -84,6 +87,8 @@ export function chooseRunAction(run: RunState, ctx: Ctx, strat: Strategy): RunAc
         const idx = removalTarget(run, ctx);
         if (idx >= 0 && getCard(ctx.content, run.deck[idx] as string).rating <= 3) return { type: 'remove', deckIndex: idx };
       }
+      const k = run.shopKeep;
+      if (k && !k.sold && k.price <= run.gold && keepsakeDef(k.id).botValue >= 5) return { type: 'buyKeepsake' };
       let bi = -1;
       let bv = -Infinity;
       run.shop.forEach((o, i) => {
@@ -97,8 +102,24 @@ export function chooseRunAction(run: RunState, ctx: Ctx, strat: Strategy): RunAc
       if (bi >= 0 && bv >= strat.buyThreshold) return { type: 'buy', index: bi };
       return { type: 'leaveShop' };
     }
-    case 'rest':
+    case 'rest': {
+      const ts = ctx.rules.progression?.kindle ? kindleTargets(run, ctx) : [];
+      if (ts.length && run.hp / run.maxHp >= 0.55) return { type: 'kindle', deckIndex: bestKindle(run, ctx, ts) };
       return { type: 'rest' };
+    }
+    case 'keepsake': {
+      const offer = run.keepsakeOffer ?? [];
+      let best: string | null = null;
+      let bv = -Infinity;
+      for (const id of offer) {
+        const v = keepsakeDef(id).botValue;
+        if (v > bv) {
+          bv = v;
+          best = id;
+        }
+      }
+      return { type: 'pickKeepsake', id: best };
+    }
     case 'path':
       return { type: 'move', node: chooseRoom(run) };
     case 'event': {
@@ -147,6 +168,24 @@ export function chooseRoom(run: RunState): number {
     if (v > bestV) {
       bestV = v;
       best = id;
+    }
+  }
+  return best;
+}
+
+/** Deck index whose Kindle gains the most (non-basics first, then by value). */
+export function bestKindle(run: RunState, ctx: Ctx, targets: number[]): number {
+  let best = targets[0] as number;
+  let bv = -Infinity;
+  for (const i of targets) {
+    const id = run.deck[i] as string;
+    const k = kindledIdOf(ctx, id);
+    if (!k) continue;
+    const c = getCard(ctx.content, id);
+    const v = pickScore(run, ctx, id) + (c.rarity === 'basic' ? -2 : 0);
+    if (v > bv) {
+      bv = v;
+      best = i;
     }
   }
   return best;

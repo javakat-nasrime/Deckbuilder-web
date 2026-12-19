@@ -4,7 +4,8 @@
  * Costing anchors (from the color spec): 1 Energy ~ 6 damage or 5 Block; a
  * Charge rider returns 2-3 value per Charge; 2 HP ~ 1 Gloam Charge.
  *
- * Attunement: basics print 0 pips, commons 1, rares 2 (gold cards 1 per color).
+ * Attunement: basics print 0 pips, commons and uncommons 1, rares 2 (gold cards 1 per color).
+ * Uncommons only differ from commons in reward odds (rules.progression.rarity3).
  * A card always counts toward its own requirement, so a common with
  * requirement 1 is playable the moment it is drafted. Requirements above a
  * card's own pips are what make it a commitment.
@@ -103,10 +104,10 @@ const signatures: CardDef[] = [
 // ---------------------------------------------------------------------------
 const dawn: CardDef[] = [
   card({ id: 'dawn_first_light', name: 'First Light', colors: [DAWN], rarity: 'common', type: 'skill', cost: 1, req: { dawn: 1 }, effects: [summon(2)], charge: rider(DAWN, 2, growLast(1)), text: 'Summon a 2-power Wisp. Dawn 2: It gains Grow 1.', rating: 7 }),
-  card({ id: 'dawn_morning_chorus', name: 'Morning Chorus', colors: [DAWN], rarity: 'common', type: 'power', cost: 1, req: { dawn: 2 }, effects: [st('wispGrowth', 1)], text: 'At the start of your turn, Wisps gain 1 power.', rating: 7 }),
+  card({ id: 'dawn_morning_chorus', name: 'Morning Chorus', colors: [DAWN], rarity: 'uncommon', type: 'power', cost: 1, req: { dawn: 2 }, effects: [st('wispGrowth', 1)], text: 'At the start of your turn, Wisps gain 1 power.', rating: 7 }),
   card({ id: 'dawn_warm_rays', name: 'Warm Rays', colors: [DAWN], rarity: 'common', type: 'skill', cost: 1, req: { dawn: 1 }, effects: [blk(6), when({ hasWisp: true }, heal(2))], text: 'Gain 6 Block. If you have a Wisp, heal 2 HP.', rating: 5 }),
-  card({ id: 'dawn_sparrow_song', name: 'Sparrow Song', colors: [DAWN], rarity: 'common', type: 'skill', cost: 1, req: { dawn: 2 }, effects: [summon(3)], charge: rider(DAWN, 2, summon(2)), text: 'Summon a 3-power Wisp. Dawn 2: Summon a 2-power Wisp.', rating: 6 }),
-  card({ id: 'dawn_tend', name: 'Tend', colors: [DAWN], rarity: 'common', type: 'skill', cost: 1, req: { dawn: 2 }, effects: [growWisps(2), blk(4)], charge: rider(DAWN, 2, draw(1)), text: 'Wisps gain 2 power. Gain 4 Block. Dawn 2: Draw 1 card.', rating: 6 }),
+  card({ id: 'dawn_sparrow_song', name: 'Sparrow Song', colors: [DAWN], rarity: 'uncommon', type: 'skill', cost: 1, req: { dawn: 2 }, effects: [summon(3)], charge: rider(DAWN, 2, summon(2)), text: 'Summon a 3-power Wisp. Dawn 2: Summon a 2-power Wisp.', rating: 6 }),
+  card({ id: 'dawn_tend', name: 'Tend', colors: [DAWN], rarity: 'uncommon', type: 'skill', cost: 1, req: { dawn: 2 }, effects: [growWisps(2), blk(4)], charge: rider(DAWN, 2, draw(1)), text: 'Wisps gain 2 power. Gain 4 Block. Dawn 2: Draw 1 card.', rating: 6 }),
   card({ id: 'dawn_dayspring', name: 'Dayspring', colors: [DAWN], rarity: 'common', type: 'attack', cost: 1, req: { dawn: 1 }, effects: [dmg(6, { scale: { per: 'wisps', mult: 2 } })], text: 'Deal 6 damage, plus 2 per Wisp.', rating: 5 }),
   card({ id: 'dawn_seedling_ward', name: 'Seedling Ward', colors: [DAWN], rarity: 'common', type: 'skill', cost: 2, req: { dawn: 2 }, effects: [blk(11), summon(1)], text: 'Gain 11 Block. Summon a 1-power Wisp.', rating: 6 }),
   card({ id: 'dawn_sunrise_choir', name: 'Sunrise Choir', colors: [DAWN], rarity: 'rare', type: 'skill', cost: 2, req: { dawn: 5 }, effects: [summon(3), summon(3), summon(3)], fade: true, text: 'Summon three 3-power Wisps. Fade.', rating: 9 }),
@@ -122,9 +123,9 @@ const noon: CardDef[] = [
   card({ id: 'noon_zenith_cut', name: 'Zenith Cut', colors: [NOON], rarity: 'common', type: 'attack', cost: 1, req: { noon: 2 }, effects: [dmg(4, { times: 2 })], charge: rider(NOON, 2, dmg(4)), text: 'Deal 4 damage twice. Noon 2: Deal 4 damage again.', rating: 6 }),
   card({ id: 'noon_flare', name: 'Flare', colors: [NOON], rarity: 'common', type: 'attack', cost: 1, req: { noon: 1 }, effects: [dmg(5), exposed(2)], text: 'Deal 5 damage. Apply 2 Exposed.', rating: 6 }),
   card({ id: 'noon_quickstep', name: 'Quickstep', colors: [NOON], rarity: 'common', type: 'skill', cost: 0, req: { noon: 1 }, effects: [blk(3), streak(3, draw(1))], text: 'Gain 3 Block. Streak 3: Draw 1 card.', rating: 5 }),
-  card({ id: 'noon_blaze_edge', name: 'Blaze Edge', colors: [NOON], rarity: 'common', type: 'attack', cost: 1, req: { noon: 2 }, effects: [dmg(7), streak(4, dmg(7))], text: 'Deal 7 damage. Streak 4: Deal 7 damage again.', rating: 6 }),
-  card({ id: 'noon_glare', name: 'Glare', colors: [NOON], rarity: 'common', type: 'attack', cost: 1, req: { noon: 2 }, effects: [aoe(6)], charge: rider(NOON, 2, exposed(1, 'allFoes')), text: 'Deal 6 damage to all enemies. Noon 2: Apply 1 Exposed to all enemies.', rating: 6 }),
-  card({ id: 'noon_high_sun', name: 'High Sun', colors: [NOON], rarity: 'common', type: 'attack', cost: 2, req: { noon: 3 }, effects: [dmg(14), streak(3, energy(1))], text: 'Deal 14 damage. Streak 3: Gain 1 Energy.', rating: 6 }),
+  card({ id: 'noon_blaze_edge', name: 'Blaze Edge', colors: [NOON], rarity: 'uncommon', type: 'attack', cost: 1, req: { noon: 2 }, effects: [dmg(7), streak(4, dmg(7))], text: 'Deal 7 damage. Streak 4: Deal 7 damage again.', rating: 6 }),
+  card({ id: 'noon_glare', name: 'Glare', colors: [NOON], rarity: 'uncommon', type: 'attack', cost: 1, req: { noon: 2 }, effects: [aoe(6)], charge: rider(NOON, 2, exposed(1, 'allFoes')), text: 'Deal 6 damage to all enemies. Noon 2: Apply 1 Exposed to all enemies.', rating: 6 }),
+  card({ id: 'noon_high_sun', name: 'High Sun', colors: [NOON], rarity: 'uncommon', type: 'attack', cost: 2, req: { noon: 3 }, effects: [dmg(14), streak(3, energy(1))], text: 'Deal 14 damage. Streak 3: Gain 1 Energy.', rating: 6 }),
   card({ id: 'noon_hundred_flashes', name: 'Hundred Flashes', colors: [NOON], rarity: 'rare', type: 'attack', cost: 1, req: { noon: 5 }, effects: [dmg(0, { target: 'allFoes', scale: { per: 'cardsPlayed', mult: 3 } })], text: 'Deal 3 damage to all enemies per card played this turn.', rating: 8 }),
   card({ id: 'noon_solar_flurry', name: 'Solar Flurry', colors: [NOON], rarity: 'rare', type: 'attack', cost: 1, req: { noon: 4 }, effects: [dmg(3, { times: 4 })], text: 'Deal 3 damage 4 times.', rating: 8 }),
   card({ id: 'noon_fervor', name: 'Noonday Fervor', colors: [NOON], rarity: 'rare', type: 'power', cost: 1, req: { noon: 6 }, effects: [st('strength', 2)], text: 'Gain 2 Strength.', rating: 8 }),
@@ -135,12 +136,12 @@ const noon: CardDef[] = [
 // ---------------------------------------------------------------------------
 const gloam: CardDef[] = [
   card({ id: 'gloam_ashen_bargain', name: 'Ashen Bargain', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 0, req: { gloam: 1 }, toll: 2, effects: [draw(2), energy(1)], text: 'Toll 2. Draw 2 cards. Gain 1 Energy.', rating: 6 }),
-  card({ id: 'gloam_lengthening_shadow', name: 'Lengthening Shadow', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(5), wither(3)], charge: rider(GLOAM, 2, wither(3)), text: 'Deal 5 damage. Apply 3 Wither. Gloam 2: Apply 3 more Wither.', rating: 7 }),
+  card({ id: 'gloam_lengthening_shadow', name: 'Lengthening Shadow', colors: [GLOAM], rarity: 'uncommon', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(5), wither(3)], charge: rider(GLOAM, 2, wither(3)), text: 'Deal 5 damage. Apply 3 Wither. Gloam 2: Apply 3 more Wither.', rating: 7 }),
   card({ id: 'gloam_last_light', name: 'Last Light', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 1 }, fade: true, effects: [dmg(12)], text: 'Deal 12 damage. Fade.', rating: 6 }),
   card({ id: 'gloam_smolder', name: 'Smolder', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 1 }, effects: [wither(5)], text: 'Apply 5 Wither.', rating: 6 }),
   card({ id: 'gloam_blood_lantern', name: 'Blood Lantern', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, toll: 2, effects: [dmg(14)], text: 'Toll 2. Deal 14 damage.', rating: 6 }),
-  card({ id: 'gloam_dimming', name: 'Dimming', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 2 }, effects: [wither(2, 'allFoes'), blk(5)], text: 'Apply 2 Wither to all enemies. Gain 5 Block.', rating: 6 }),
-  card({ id: 'gloam_sunset_pact', name: 'Sunset Pact', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 3 }, toll: 2, effects: [aoe(7)], charge: rider(GLOAM, 2, wither(2, 'allFoes')), text: 'Toll 2. Deal 7 damage to all enemies. Gloam 2: Apply 2 Wither to all enemies.', rating: 6 }),
+  card({ id: 'gloam_dimming', name: 'Dimming', colors: [GLOAM], rarity: 'uncommon', type: 'skill', cost: 1, req: { gloam: 2 }, effects: [wither(2, 'allFoes'), blk(5)], text: 'Apply 2 Wither to all enemies. Gain 5 Block.', rating: 6 }),
+  card({ id: 'gloam_sunset_pact', name: 'Sunset Pact', colors: [GLOAM], rarity: 'uncommon', type: 'attack', cost: 1, req: { gloam: 3 }, toll: 2, effects: [aoe(7)], charge: rider(GLOAM, 2, wither(2, 'allFoes')), text: 'Toll 2. Deal 7 damage to all enemies. Gloam 2: Apply 2 Wither to all enemies.', rating: 6 }),
   card({ id: 'gloam_siphon_dusk', name: 'Siphon Dusk', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(7), heal(3)], text: 'Deal 7 damage. Heal 3 HP.', rating: 6 }),
   card({ id: 'gloam_final_ember', name: 'Final Ember', colors: [GLOAM], rarity: 'rare', type: 'attack', cost: 1, req: { gloam: 5 }, effects: [dmg(4, { scale: { per: 'targetWither', mult: 3 } })], text: 'Deal 4 damage, plus 3 per Wither on the target.', rating: 8 }),
   card({ id: 'gloam_hourglass', name: 'Hourglass Turned', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 1, req: { gloam: 4 }, toll: 4, fade: true, effects: [energy(2), draw(3)], text: 'Toll 4. Gain 2 Energy. Draw 3 cards. Fade.', rating: 8 }),
@@ -153,11 +154,11 @@ const gloam: CardDef[] = [
 const midnight: CardDef[] = [
   card({ id: 'midnight_starchart', name: 'Starchart', colors: [MID], rarity: 'common', type: 'skill', cost: 0, req: { midnight: 1 }, effects: [foresee(3), draw(1)], text: 'Foresee 3. Draw 1 card.', rating: 6 }),
   card({ id: 'midnight_moonward', name: 'Moonward', colors: [MID], rarity: 'common', type: 'skill', cost: 1, req: { midnight: 1 }, hold: true, effects: [blk(7)], text: 'Hold. Gain 7 Block.', rating: 5 }),
-  card({ id: 'midnight_hush', name: 'Hush', colors: [MID], rarity: 'common', type: 'skill', cost: 1, req: { midnight: 2 }, fade: true, effects: [stall()], text: 'Stall an enemy. Fade.', rating: 7 }),
+  card({ id: 'midnight_hush', name: 'Hush', colors: [MID], rarity: 'uncommon', type: 'skill', cost: 1, req: { midnight: 2 }, fade: true, effects: [stall()], text: 'Stall an enemy. Fade.', rating: 7 }),
   card({ id: 'midnight_dream_thread', name: 'Dream Thread', colors: [MID], rarity: 'common', type: 'skill', cost: 1, req: { midnight: 2 }, hold: true, effects: [draw(2)], text: 'Hold. Draw 2 cards.', rating: 6 }),
   card({ id: 'midnight_crescent', name: 'Crescent', colors: [MID], rarity: 'common', type: 'attack', cost: 1, req: { midnight: 1 }, effects: [dmg(7), foresee(2)], text: 'Deal 7 damage. Foresee 2.', rating: 5 }),
-  card({ id: 'midnight_night_watch', name: 'Night Watch', colors: [MID], rarity: 'common', type: 'skill', cost: 2, req: { midnight: 2 }, effects: [blk(12)], charge: rider(MID, 2, draw(2)), text: 'Gain 12 Block. Midnight 2: Draw 2 cards.', rating: 6 }),
-  card({ id: 'midnight_lunar_tide', name: 'Lunar Tide', colors: [MID], rarity: 'common', type: 'attack', cost: 1, req: { midnight: 3 }, effects: [dmg(6)], charge: rider(MID, 3, dmg(10)), text: 'Deal 6 damage. Midnight 3: Deal 10 more damage.', rating: 6 }),
+  card({ id: 'midnight_night_watch', name: 'Night Watch', colors: [MID], rarity: 'uncommon', type: 'skill', cost: 2, req: { midnight: 2 }, effects: [blk(12)], charge: rider(MID, 2, draw(2)), text: 'Gain 12 Block. Midnight 2: Draw 2 cards.', rating: 6 }),
+  card({ id: 'midnight_lunar_tide', name: 'Lunar Tide', colors: [MID], rarity: 'uncommon', type: 'attack', cost: 1, req: { midnight: 3 }, effects: [dmg(6)], charge: rider(MID, 3, dmg(10)), text: 'Deal 6 damage. Midnight 3: Deal 10 more damage.', rating: 6 }),
   card({ id: 'midnight_stopped_clock', name: 'Stopped Clock', colors: [MID], rarity: 'rare', type: 'skill', cost: 1, req: { midnight: 5 }, fade: true, effects: [stall('allFoes')], text: 'Stall all enemies. Fade.', rating: 9 }),
   card({ id: 'midnight_prophecy', name: 'Prophecy', colors: [MID], rarity: 'rare', type: 'skill', cost: 1, req: { midnight: 4 }, effects: [foresee(5), draw(2), energy(1)], text: 'Foresee 5. Draw 2 cards. Gain 1 Energy.', rating: 8 }),
   card({ id: 'midnight_moonfall', name: 'Moonfall', colors: [MID], rarity: 'rare', type: 'attack', cost: 2, req: { midnight: 6 }, hold: true, effects: [dmg(12)], charge: rider(MID, 4, dmg(12)), text: 'Hold. Deal 12 damage. Midnight 4: Deal 12 damage again.', rating: 8 }),
@@ -168,12 +169,12 @@ const midnight: CardDef[] = [
 // ---------------------------------------------------------------------------
 const vigil: CardDef[] = [
   card({ id: 'vigil_lantern_guard', name: 'Lantern Guard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(6), ward()], text: 'Gain 6 Block. Gain Ward.', rating: 6 }),
-  card({ id: 'vigil_watchmans_answer', name: "Watchman's Answer", colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(4), riposte(2)], charge: rider(VIGIL, 2, riposte(3)), text: 'Gain 4 Block. Gain 2 Riposte. Vigil 2: Gain 3 more Riposte.', rating: 6 }),
-  card({ id: 'vigil_bulwark_slam', name: 'Bulwark Slam', colors: [VIGIL], rarity: 'common', type: 'attack', cost: 1, req: { vigil: 2 }, effects: [dmg(0, { scale: { per: 'block', mult: 1 } })], text: 'Deal damage equal to your Block.', rating: 6 }),
+  card({ id: 'vigil_watchmans_answer', name: "Watchman's Answer", colors: [VIGIL], rarity: 'uncommon', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(4), riposte(2)], charge: rider(VIGIL, 2, riposte(3)), text: 'Gain 4 Block. Gain 2 Riposte. Vigil 2: Gain 3 more Riposte.', rating: 6 }),
+  card({ id: 'vigil_bulwark_slam', name: 'Bulwark Slam', colors: [VIGIL], rarity: 'uncommon', type: 'attack', cost: 1, req: { vigil: 2 }, effects: [dmg(0, { scale: { per: 'block', mult: 1 } })], text: 'Deal damage equal to your Block.', rating: 6 }),
   card({ id: 'vigil_hold_the_gate', name: 'Hold the Gate', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 2, req: { vigil: 1 }, effects: [blk(14), ward()], text: 'Gain 14 Block. Gain Ward.', rating: 5 }),
   card({ id: 'vigil_counterguard', name: 'Counterguard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 2 }, effects: [blk(5), riposte(2)], text: 'Gain 5 Block. Gain 2 Riposte.', rating: 6 }),
   card({ id: 'vigil_lamplight_bash', name: 'Lamplight Bash', colors: [VIGIL], rarity: 'common', type: 'attack', cost: 1, req: { vigil: 1 }, effects: [dmg(5), blk(3)], text: 'Deal 5 damage. Gain 3 Block.', rating: 5 }),
-  card({ id: 'vigil_stance', name: 'Vigilant Stance', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 3 }, effects: [blk(5), ward()], charge: rider(VIGIL, 2, blk(4)), text: 'Gain 5 Block. Gain Ward. Vigil 2: Gain 4 more Block.', rating: 6 }),
+  card({ id: 'vigil_stance', name: 'Vigilant Stance', colors: [VIGIL], rarity: 'uncommon', type: 'skill', cost: 1, req: { vigil: 3 }, effects: [blk(5), ward()], charge: rider(VIGIL, 2, blk(4)), text: 'Gain 5 Block. Gain Ward. Vigil 2: Gain 4 more Block.', rating: 6 }),
   card({ id: 'vigil_long_watch', name: 'Long Watch', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 2, req: { vigil: 5 }, effects: [blk(15), ward()], text: 'Gain 15 Block. Gain Ward.', rating: 8 }),
   card({ id: 'vigil_thousand_answers', name: 'Thousand Answers', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 1, req: { vigil: 4 }, effects: [riposte(6)], text: 'Gain 6 Riposte.', rating: 8 }),
   card({ id: 'vigil_dawnbreak', name: 'Dawnbreak Charge', colors: [VIGIL], rarity: 'rare', type: 'attack', cost: 1, req: { vigil: 6 }, effects: [dmg(0, { scale: { per: 'block', mult: 1.25 } })], text: 'Deal damage equal to 1.25× your Block.', rating: 8 }),
@@ -187,7 +188,7 @@ const gold = (id: string, name: string, colors: [string, string], type: CardType
     id: `gold_${id}`,
     name,
     colors,
-    rarity: 'common',
+    rarity: 'uncommon',
     type,
     cost,
     req: { [colors[0]]: 3, [colors[1]]: 3 },

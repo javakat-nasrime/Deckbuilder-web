@@ -1,0 +1,233 @@
+.keep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.keep-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.keep-row.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.keep {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 12px 12px 10px;
+  background: #0d0a10;
+  border: 2px solid var(--kc);
+  color: var(--bone);
+  font: inherit;
+  min-height: 44px;
+  cursor: default;
+  box-shadow: 4px 4px 0 #000;
+}
+.keep:not(:disabled) {
+  cursor: pointer;
+}
+.keep.on {
+  background: #1d1608;
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.keep.r-boss {
+  border-width: 3px;
+  border-style: double;
+}
+.keep-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.keep-gem {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: #000;
+  border: 2px solid var(--kc);
+  transform: rotate(45deg);
+}
+.keep-gem > * {
+  transform: rotate(-45deg);
+}
+.keep-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--kc);
+}
+.keep-text {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.keep-tier {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.gift {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border: 3px solid var(--kc);
+  background: #0d0a10;
+}
+.gift .keep-gem {
+  width: 44px;
+  height: 44px;
+}
+.gift .keep-name {
+  font-size: 22px;
+}
+.gift .keep-text {
+  font-size: 18px;
+}
+.kin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  --cw: min(150px, calc((100vw - 90px) / 4));
+}
+@media (max-width: 620px) {
+  .kin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --cw: min(150px, calc((100vw - 80px) / 2));
+  }
+}
+.kin {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  background: none;
+  border: 0;
+  color: var(--bone);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.kin-kind {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--amber);
+}
+.kin-before {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  min-height: 2.6em;
+}
+.hearth-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.btn.big {
+  min-height: 64px;
+  font-size: 17px;
+}
+.verdict {
+  font-size: 17px;
+  margin: 10px 0;
+}
+.hpline {
+  font-weight: 800;
+}
+.sub {
+  font-family: var(--serif);
+  font-weight: 900;
+  margin: 14px 0 8px;
+}
+.pslot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.pslot.picked .card {
+  outline: 3px solid var(--ok);
+}
+.pslot .why.ok {
+  color: var(--ok);
+  font-weight: 800;
+  font-size: 13px;
+}
+.rules {
+  font-size: 17px;
+  line-height: 1.45;
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+  max-width: 66ch;
+}
+table.odds {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 560px;
+  font-size: 16px;
+  margin: 8px 0;
+}
+.odds th,
+.odds td {
+  border-bottom: 1px solid var(--edge);
+  padding: 8px 6px;
+  text-align: right;
+}
+.odds th:first-child,
+.odds td:first-child {
+  text-align: left;
+}
+.wrow {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 3.2em;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 15px;
+}
+.wtrack {
+  position: relative;
+  height: 20px;
+  background: #1a1420;
+}
+.wfill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--amber);
+}
+.wworst {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--warn);
+}
+.wtrack.mid::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--muted);
+}
+.dfill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ok);
+}
+.dfill.neg {
+  background: var(--warn);
+}
+.wnum {
+  font-weight: 900;
+  text-align: right;
+}
