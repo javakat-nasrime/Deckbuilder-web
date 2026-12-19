@@ -87,10 +87,10 @@ const sig = (id: string, name: string, colors: [string, string], type: CardType,
 
 const signatures: CardDef[] = [
   sig('dawn_noon', 'Morning Bell', [DAWN, NOON], 'attack', 1, [dmg(4), summon(1)], 'Deal 4. Summon a 1-power Wisp.'),
-  sig('dawn_gloam', 'Grave Bloom', [DAWN, GLOAM], 'skill', 1, [summon(3)], 'Toll 2. Summon a 3-power Wisp.', { toll: 2 }),
+  sig('dawn_gloam', 'Grave Bloom', [DAWN, GLOAM], 'skill', 1, [summon(3)], 'Toll 1. Summon a 3-power Wisp.', { toll: 1 }),
   sig('dawn_midnight', 'Moonseed', [DAWN, MID], 'skill', 1, [summon(2)], 'Hold. Summon a 2-power Wisp.', { hold: true }),
   sig('dawn_vigil', 'Nestguard', [DAWN, VIGIL], 'skill', 1, [blk(5), summon(1)], 'Block 5. Summon a 1-power Wisp.'),
-  sig('noon_gloam', 'Flashburn', [NOON, GLOAM], 'attack', 0, [dmg(6)], 'Toll 2. Deal 6.', { toll: 2 }),
+  sig('noon_gloam', 'Flashburn', [NOON, GLOAM], 'attack', 0, [dmg(6)], 'Toll 1. Deal 6.', { toll: 1 }),
   sig('noon_midnight', 'Meridian', [NOON, MID], 'attack', 1, [dmg(5), foresee(2)], 'Deal 5. Foresee 2.'),
   sig('noon_vigil', 'Riposte Stance', [NOON, VIGIL], 'attack', 1, [dmg(5), riposte(2)], 'Deal 5. Riposte 2.'),
   sig('gloam_midnight', 'Ill Omen', [GLOAM, MID], 'skill', 1, [wither(3), foresee(1)], 'Wither 3. Foresee 1.'),
@@ -135,15 +135,16 @@ const noon: CardDef[] = [
 // ---------------------------------------------------------------------------
 const gloam: CardDef[] = [
   card({ id: 'gloam_ashen_bargain', name: 'Ashen Bargain', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 0, req: { gloam: 1 }, toll: 2, effects: [draw(2), energy(1)], text: 'Toll 2. Draw 2, gain 1 Energy.', rating: 6 }),
-  card({ id: 'gloam_lengthening_shadow', name: 'Lengthening Shadow', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(5), wither(3)], charge: rider(GLOAM, 2, wither(3)), text: 'Deal 5. Wither 3. Gloam 2: Wither 3 more.', rating: 7 }),
+  card({ id: 'gloam_lengthening_shadow', name: 'Lengthening Shadow', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(6), wither(4)], charge: rider(GLOAM, 2, wither(4)), text: 'Deal 6. Wither 4. Gloam 2: Wither 4 more.', rating: 7 }),
   card({ id: 'gloam_last_light', name: 'Last Light', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 1 }, fade: true, effects: [dmg(12)], text: 'Fade. Deal 12.', rating: 6 }),
-  card({ id: 'gloam_smolder', name: 'Smolder', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 1 }, effects: [wither(6)], text: 'Wither 6.', rating: 6 }),
-  card({ id: 'gloam_blood_lantern', name: 'Blood Lantern', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, toll: 2, effects: [dmg(12)], text: 'Toll 2. Deal 12.', rating: 6 }),
-  card({ id: 'gloam_dimming', name: 'Dimming', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 2 }, effects: [wither(2, 'allFoes'), blk(4)], text: 'Wither 2 to all enemies. Block 4.', rating: 6 }),
+  card({ id: 'gloam_smolder', name: 'Smolder', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 1 }, effects: [wither(7)], text: 'Wither 7.', rating: 6 }),
+  card({ id: 'gloam_blood_lantern', name: 'Blood Lantern', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, toll: 2, effects: [dmg(14)], text: 'Toll 2. Deal 14.', rating: 6 }),
+  card({ id: 'gloam_dimming', name: 'Dimming', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 2 }, effects: [wither(3, 'allFoes'), blk(5)], text: 'Wither 3 to all enemies. Block 5.', rating: 6 }),
   card({ id: 'gloam_sunset_pact', name: 'Sunset Pact', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 2, req: { gloam: 3 }, toll: 3, effects: [aoe(9)], charge: rider(GLOAM, 2, wither(2, 'allFoes')), text: 'Toll 3. Deal 9 to all enemies. Gloam 2: Wither 2 to all.', rating: 6 }),
-  card({ id: 'gloam_final_ember', name: 'Final Ember', colors: [GLOAM], rarity: 'rare', type: 'attack', cost: 2, req: { gloam: 5 }, effects: [dmg(6, { scale: { per: 'targetWither', mult: 2 } })], text: "Deal 6, plus twice the target's Wither.", rating: 8 }),
-  card({ id: 'gloam_hourglass', name: 'Hourglass Turned', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 1, req: { gloam: 4 }, toll: 5, fade: true, effects: [energy(2), draw(3)], text: 'Toll 5. Gain 2 Energy, draw 3. Fade.', rating: 8 }),
-  card({ id: 'gloam_long_dusk', name: 'Long Dusk', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 2, req: { gloam: 6 }, fade: true, effects: [wither(12)], text: 'Wither 12. Fade.', rating: 8 }),
+  card({ id: 'gloam_siphon_dusk', name: 'Siphon Dusk', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(7), heal(3)], text: 'Deal 7. Heal 3.', rating: 6 }),
+  card({ id: 'gloam_final_ember', name: 'Final Ember', colors: [GLOAM], rarity: 'rare', type: 'attack', cost: 2, req: { gloam: 5 }, effects: [dmg(6, { scale: { per: 'targetWither', mult: 3 } })], text: "Deal 6, plus three times the target's Wither.", rating: 8 }),
+  card({ id: 'gloam_hourglass', name: 'Hourglass Turned', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 1, req: { gloam: 4 }, toll: 4, fade: true, effects: [energy(2), draw(3)], text: 'Toll 4. Gain 2 Energy, draw 3. Fade.', rating: 8 }),
+  card({ id: 'gloam_long_dusk', name: 'Long Dusk', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 2, req: { gloam: 6 }, fade: true, effects: [wither(14)], text: 'Wither 14. Fade.', rating: 8 }),
 ];
 
 // ---------------------------------------------------------------------------
@@ -166,16 +167,16 @@ const midnight: CardDef[] = [
 // Vigil: lasting defense that hits back.
 // ---------------------------------------------------------------------------
 const vigil: CardDef[] = [
-  card({ id: 'vigil_lantern_guard', name: 'Lantern Guard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(7), ward()], text: 'Block 7. Ward.', rating: 6 }),
-  card({ id: 'vigil_watchmans_answer', name: "Watchman's Answer", colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(4), riposte(3)], charge: rider(VIGIL, 2, riposte(3)), text: 'Block 4, Riposte 3. Vigil 2: Riposte 3 more.', rating: 6 }),
+  card({ id: 'vigil_lantern_guard', name: 'Lantern Guard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(6), ward()], text: 'Block 6. Ward.', rating: 6 }),
+  card({ id: 'vigil_watchmans_answer', name: "Watchman's Answer", colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 1 }, effects: [blk(4), riposte(2)], charge: rider(VIGIL, 2, riposte(3)), text: 'Block 4, Riposte 2. Vigil 2: Riposte 3 more.', rating: 6 }),
   card({ id: 'vigil_bulwark_slam', name: 'Bulwark Slam', colors: [VIGIL], rarity: 'common', type: 'attack', cost: 2, req: { vigil: 2 }, effects: [dmg(0, { scale: { per: 'block', mult: 1 } })], text: 'Deal damage equal to your Block.', rating: 6 }),
-  card({ id: 'vigil_hold_the_gate', name: 'Hold the Gate', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 2, req: { vigil: 1 }, effects: [blk(13)], text: 'Block 13.', rating: 5 }),
-  card({ id: 'vigil_counterguard', name: 'Counterguard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 2 }, effects: [blk(6), riposte(2)], text: 'Block 6. Riposte 2.', rating: 6 }),
+  card({ id: 'vigil_hold_the_gate', name: 'Hold the Gate', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 2, req: { vigil: 1 }, effects: [blk(12)], text: 'Block 12.', rating: 5 }),
+  card({ id: 'vigil_counterguard', name: 'Counterguard', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 2 }, effects: [blk(5), riposte(2)], text: 'Block 5. Riposte 2.', rating: 6 }),
   card({ id: 'vigil_lamplight_bash', name: 'Lamplight Bash', colors: [VIGIL], rarity: 'common', type: 'attack', cost: 1, req: { vigil: 1 }, effects: [dmg(5), blk(3)], text: 'Deal 5. Block 3.', rating: 5 }),
-  card({ id: 'vigil_stance', name: 'Vigilant Stance', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 3 }, effects: [blk(5), ward()], charge: rider(VIGIL, 2, blk(5)), text: 'Block 5. Ward. Vigil 2: Block 5 more.', rating: 6 }),
-  card({ id: 'vigil_long_watch', name: 'Long Watch', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 3, req: { vigil: 5 }, effects: [blk(20), ward()], text: 'Block 20. Ward.', rating: 8 }),
-  card({ id: 'vigil_thousand_answers', name: 'Thousand Answers', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 1, req: { vigil: 4 }, effects: [riposte(8)], text: 'Riposte 8.', rating: 8 }),
-  card({ id: 'vigil_dawnbreak', name: 'Dawnbreak Charge', colors: [VIGIL], rarity: 'rare', type: 'attack', cost: 1, req: { vigil: 6 }, effects: [dmg(0, { scale: { per: 'block', mult: 1.5 } })], text: 'Deal 1.5x your Block.', rating: 8 }),
+  card({ id: 'vigil_stance', name: 'Vigilant Stance', colors: [VIGIL], rarity: 'common', type: 'skill', cost: 1, req: { vigil: 3 }, effects: [blk(5), ward()], charge: rider(VIGIL, 2, blk(4)), text: 'Block 5. Ward. Vigil 2: Block 4 more.', rating: 6 }),
+  card({ id: 'vigil_long_watch', name: 'Long Watch', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 3, req: { vigil: 5 }, effects: [blk(18), ward()], text: 'Block 18. Ward.', rating: 8 }),
+  card({ id: 'vigil_thousand_answers', name: 'Thousand Answers', colors: [VIGIL], rarity: 'rare', type: 'skill', cost: 1, req: { vigil: 4 }, effects: [riposte(6)], text: 'Riposte 6.', rating: 8 }),
+  card({ id: 'vigil_dawnbreak', name: 'Dawnbreak Charge', colors: [VIGIL], rarity: 'rare', type: 'attack', cost: 1, req: { vigil: 6 }, effects: [dmg(0, { scale: { per: 'block', mult: 1.25 } })], text: 'Deal 1.25x your Block.', rating: 8 }),
 ];
 
 // ---------------------------------------------------------------------------
@@ -201,12 +202,12 @@ const golds: CardDef[] = [
   gold('dawn_noon', 'Chorus of Blades', [DAWN, NOON], 'attack', 1, [dmg(3), summon(2), streak(4, dmg(0, { target: 'front', scale: { per: 'wispPower', mult: 1 } }))], 'Deal 3. Summon a 2-power Wisp. Streak 4: your Wisps strike now.'),
   gold('dawn_gloam', 'Compost', [DAWN, GLOAM], 'skill', 1, [growWisps(3), wither(4)], 'Toll 3. Each Wisp gains 3 power. Wither 4.', { toll: 3 }),
   gold('dawn_midnight', 'Night Garden', [DAWN, MID], 'skill', 1, [summon(2, 1)], 'Hold. Summon a 2-power Wisp with Grow 1.', { hold: true }),
-  gold('dawn_vigil', 'Shelter', [DAWN, VIGIL], 'skill', 2, [blk(10), ward(), summon(2)], 'Block 10. Ward. Summon a 2-power Wisp.'),
+  gold('dawn_vigil', 'Shelter', [DAWN, VIGIL], 'skill', 2, [blk(8), ward(), summon(2)], 'Block 8. Ward. Summon a 2-power Wisp.'),
   gold('noon_gloam', 'Burnout', [NOON, GLOAM], 'attack', 1, [dmg(5, { times: 3 })], 'Toll 3. Deal 5 three times.', { toll: 3 }),
   gold('noon_midnight', 'Perfect Timing', [NOON, MID], 'attack', 1, [stall(), dmg(6), exposed(2)], 'Stall an enemy. Deal 6. Exposed 2.'),
-  gold('noon_vigil', 'Counterstrike', [NOON, VIGIL], 'skill', 1, [blk(4), riposte(4), streak(3, riposte(4))], 'Block 4, Riposte 4. Streak 3: Riposte 4 more.'),
+  gold('noon_vigil', 'Counterstrike', [NOON, VIGIL], 'skill', 1, [blk(4), riposte(3), streak(3, riposte(3))], 'Block 4, Riposte 3. Streak 3: Riposte 3 more.'),
   gold('gloam_midnight', 'Omens', [GLOAM, MID], 'skill', 0, [wither(4), foresee(3)], 'Wither 4. Foresee 3.'),
-  gold('gloam_vigil', "Martyr's Watch", [GLOAM, VIGIL], 'skill', 1, [blk(14), ward()], 'Toll 4. Block 14. Ward.', { toll: 4 }),
+  gold('gloam_vigil', "Martyr's Watch", [GLOAM, VIGIL], 'skill', 1, [blk(14), ward()], 'Toll 2. Block 14. Ward.', { toll: 2 }),
   gold('midnight_vigil', 'Stillness', [MID, VIGIL], 'skill', 2, [blk(10), stall()], 'Block 10. Stall an enemy.'),
 ];
 
