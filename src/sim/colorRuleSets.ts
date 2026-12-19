@@ -25,6 +25,13 @@ export const LAB_CONTENT: Content = { ...CONTENT, starters: [...CONTENT.starters
 
 const PITY = { start: -0.05, step: 0.01, cap: 0.4 };
 
+/**
+ * The color rules that were live before rec3 was picked (2026-12-19). Every
+ * rule set below applies its own rules on top of these, so ids keep their
+ * meaning now that DEFAULT_RULES is rec3.
+ */
+export const PRE_REC3_RULES: Partial<Rules> = { offerMode: 'hours', slotGoldChance: 1, baseAttunement: 0, thirdHour: 'shopWild', rarePity: null };
+
 export interface RuleSet {
   id: string;
   name: string;
@@ -40,7 +47,7 @@ export interface RuleSet {
 export const RULE_SETS: RuleSet[] = [
   {
     id: 'live',
-    name: 'Live (after the reward fix)',
+    name: 'Before the pick (live until 2026-12-19)',
     summary: 'Pick a pair. Rewards: any playable card of your Hours. Shop: 4 of your Hours + 1 playable off-Hour card; an Hour with 2 Attunement joins.',
     rules: {},
     start: 'pair',
@@ -173,7 +180,7 @@ export function ctxFor(set: RuleSet): Ctx {
   const content = set.without?.length
     ? { ...LAB_CONTENT, cards: Object.fromEntries(Object.entries(LAB_CONTENT.cards).filter(([id]) => !set.without!.includes(id))) }
     : LAB_CONTENT;
-  return { content, rules: { ...DEFAULT_RULES, ...set.rules } };
+  return { content, rules: { ...DEFAULT_RULES, ...PRE_REC3_RULES, ...set.rules } };
 }
 export function startersFor(set: RuleSet): string[] {
   return (set.start === 'lead' ? MONO_STARTERS : CONTENT.starters).map((s) => s.id);

@@ -1,6 +1,6 @@
 /** Non-combat screens: title, pair choice, rewards, Peddler, Hearth, Wayside, end. */
 import { useState } from 'react';
-import { ACT_LENGTH, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
+import { ACT_LENGTH, attunePrice, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
 import type { CardDef } from '../../engine/types.js';
 import { sfx } from '../audio.js';
 import { Backdrop, Lamplighter } from '../components/Backdrop.js';
@@ -112,6 +112,7 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
             <div className="eyebrow">Your pair</div>
             <h3>{PAIR_NAMES[starterId]}</h3>
             <p>Starting deck: 5 attacks, 4 Blocks, 1 signature card.</p>
+            {ctx.rules.baseAttunement > 0 && <p>Each light starts at {ctx.rules.baseAttunement} Attunement.</p>}
           </div>
           <div className="pair-sig-card">
             <CardView c={sig} />
@@ -210,9 +211,24 @@ export function AttunementRow({ att, colors }: { att: Record<string, number | un
 
 // ---------------------------------------------------------------------------
 
-export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: (i: number) => void; onRemove: (deckIndex: number) => void; onLeave: () => void }) {
+export function Shop({
+  run,
+  onBuy,
+  onRemove,
+  onAttune,
+  onLeave,
+}: {
+  run: RunState;
+  onBuy: (i: number) => void;
+  onRemove: (deckIndex: number) => void;
+  onAttune: (color: string) => void;
+  onLeave: () => void;
+}) {
   const [focus, setFocus] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [attuning, setAttuning] = useState(false);
+  const canAttune = ctx.rules.thirdHour === 'paid' && run.colors.length < ctx.content.colors.length;
+  const attuneCost = attunePrice(run, ctx);
   const price = removePrice(run);
   const o = focus !== null ? run.shop[focus] : null;
   return (
@@ -220,7 +236,7 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
       <Backdrop act={run.act} />
       <div className="shop-content">
         <h2>The Peddler</h2>
-        <p className="flavor">“Lights for sale. Some you can't hold yet.”</p>
+        <p className="flavor">“Lights for sale. New ones too, for a price.”</p>
         <div className="shop-grid">
           {run.shop.map((s, i) => (
             <button key={i} className={`shop-item ${s.sold ? 'sold' : ''} ${s.price > run.gold ? 'pricey' : ''}`} disabled={s.sold} onClick={() => (sfx.tap(), setFocus(i))}>
@@ -243,6 +259,12 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
             Remove a card <CoinIcon size={13} />
             {price}
           </button>
+          {canAttune && (
+            <button className="btn" disabled={attuneCost > run.gold} onClick={() => setAttuning(true)}>
+              Add a light <CoinIcon size={13} />
+              {attuneCost}
+            </button>
+          )}
           <button className="btn play" onClick={onLeave}>
             Leave
           </button>
@@ -267,6 +289,32 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
             </button>
           }
         />
+      )}
+      {attuning && (
+        <Sheet title="Add a light" subtitle={`Costs ${attuneCost} gold. Its cards join your rewards.`} onClose={() => setAttuning(false)}>
+          <div className="hour-picks attune-picks">
+            {ctx.content.colors
+              .filter((c) => !run.colors.includes(c.id))
+              .map((c) => (
+                <button
+                  key={c.id}
+                  className="hour-pick"
+                  style={{ ['--hc' as string]: c.hex }}
+                  onClick={() => {
+                    sfx.coin();
+                    onAttune(c.id);
+                    setAttuning(false);
+                  }}
+                >
+                  <span className="hp-glyph">
+                    <HourGlyph hour={c.id} size={28} color={c.hex} />
+                  </span>
+                  <span className="hp-name">{c.name}</span>
+                </button>
+              ))}
+          </div>
+          <p className="hint">It starts at {ctx.rules.baseAttunement} Attunement.</p>
+        </Sheet>
       )}
       {removing && (
         <DeckSheet

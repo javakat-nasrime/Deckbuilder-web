@@ -1013,3 +1013,9 @@ h4 {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Peddler: three actions wrap on narrow phones. */
+.shop-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}

@@ -43,3 +43,24 @@ describe('Hour slots (color lab rule set)', () => {
       }
   });
 });
+
+describe('live color rules (Hour slots, start at 2)', () => {
+  it('shows a card of each Hour on every opening screen', () => {
+    const res = checkRewards(ctx(), 500, 5);
+    expect(res.total.bothHours).toBe(res.total.bothEligible);
+  });
+
+  it('Attune adds a third Hour at 2 Attunement and charges gold', async () => {
+    const { startRun, stepRun, attunementNow, attunePrice } = await import('../src/engine/run.js');
+    const c = ctx();
+    const run = startRun(c, { seed: 3, starterId: 'noon_midnight' });
+    run.phase = 'shop';
+    run.gold = 200;
+    const price = attunePrice(run, c);
+    stepRun(run, c, { type: 'attune', color: 'dawn' });
+    expect(run.colors).toEqual(['noon', 'midnight', 'dawn']);
+    expect(run.gold).toBe(200 - price);
+    expect(attunementNow(run, c).dawn).toBe(2);
+    expect(() => stepRun(run, c, { type: 'attune', color: 'dawn' })).toThrow();
+  });
+});

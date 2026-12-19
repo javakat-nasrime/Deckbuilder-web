@@ -35,8 +35,8 @@ export interface Rules {
   extraHourPips: number;
   /**
    * How a card reward screen is filled.
-   * - 'hours': any card from the run's Hours (live).
-   * - 'slots': one card per run Hour plus a flex slot (a playable gold card of
+   * - 'hours': any card from the run's Hours (before 2026-12-19).
+   * - 'slots' (default): one card per run Hour plus a flex slot (a playable gold card of
    *   the run's Hours, else a third Hour, Chorus card or either Hour). With a
    *   single run Hour (rules.startMode 'lead'), the other two slots show two
    *   different other Hours so a partner can emerge.
@@ -51,9 +51,9 @@ export interface Rules {
   baseAttunement: number;
   /**
    * How a third Hour joins the run.
-   * - 'shopWild' (live): the shop's off-Hour slot; any Hour that reaches
+   * - 'shopWild' (before 2026-12-19): the shop's off-Hour slot; any Hour that reaches
    *   `extraHourPips` Attunement joins the reward Hours.
-   * - 'paid': only the shop's Attune service (`attunePrice`, +`attuneStep` per
+   * - 'paid' (default): only the shop's Attune service (`attunePrice`, +`attuneStep` per
    *   use). Shops then show no off-Hour card.
    * - 'none': no third Hour.
    */
@@ -63,16 +63,16 @@ export interface Rules {
   /**
    * Slay the Spire style rare offset: starts at `start`, rises by `step` each
    * time a common is rolled on a card reward, resets on a rare, capped at `cap`.
-   * Added to ECONOMY.rareChance. null = off (live).
+   * Added to ECONOMY.rareChance. null = off.
    */
   rarePity: { start: number; step: number; cap: number } | null;
   /**
-   * 'pair' (live): the player picks two Hours. 'lead': the player picks one
+   * 'pair' (default): the player picks two Hours. 'lead': the player picks one
    * Hour; the first other Hour to reach `extraHourPips` becomes the partner.
    */
   startMode: 'pair' | 'lead';
   /**
-   * true (live): an offer may count its own pips toward its requirement, so a
+   * true (default): an offer may count its own pips toward its requirement, so a
    * card can read "needs 5" at Attunement 3 and still be playable once taken.
    * false: offers must be playable at the Attunement shown on the screen.
    */
@@ -96,6 +96,11 @@ export interface Rules {
   maxHandSize: number;
 }
 
+/**
+ * Live rules. Color rules are rec3 from the color lab (picked by MFR
+ * 2026-12-19): Hour slots, each Hour starts at 2 Attunement, rare pity, third
+ * Hour only from the shop's Attune service. See src/sim/colorRuleSets.ts.
+ */
 export const DEFAULT_RULES: Rules = {
   attunement: 'weighted',
   shareScale: 25,
@@ -103,13 +108,13 @@ export const DEFAULT_RULES: Rules = {
   rewardSlack: 0,
   shopSlack: 1,
   extraHourPips: 2,
-  offerMode: 'hours',
-  slotGoldChance: 1,
-  baseAttunement: 0,
-  thirdHour: 'shopWild',
+  offerMode: 'slots',
+  slotGoldChance: 0,
+  baseAttunement: 2,
+  thirdHour: 'paid',
   attunePrice: 90,
   attuneStep: 40,
-  rarePity: null,
+  rarePity: { start: -0.05, step: 0.01, cap: 0.4 },
   startMode: 'pair',
   offerCountsOwnPips: true,
   channelPerTurn: 1,

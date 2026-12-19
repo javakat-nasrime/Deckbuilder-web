@@ -126,6 +126,7 @@ export function App() {
         run={run}
         onBuy={(i) => dispatch({ type: 'buy', index: i })}
         onRemove={(i) => dispatch({ type: 'remove', deckIndex: i })}
+        onAttune={(color) => dispatch({ type: 'attune', color })}
         onLeave={() => dispatch({ type: 'leaveShop' })}
       />
     );
