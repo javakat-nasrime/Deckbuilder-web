@@ -18,6 +18,8 @@
  * first and is what UI code should call.
  */
 import { meetsGate } from './attunement.js';
+import { GIFTS } from './gifts.js';
+import { ANY, crystalCost, majorCrystals, offColorPips, crystalsForTurn, payCrystals, wheelWeights } from './crystals.js';
 import { effectTarget, getCard, getEnemy, isTargeted } from './content.js';
 import { int, next, pick, shuffle } from './rng.js';
 import type { Ctx } from './rules.js';
@@ -51,6 +53,8 @@ export interface CombatSetup {
   enemyHpMult?: number;
   enemyStrength?: number;
   log?: boolean;
+  /** rules.wheelSplit 'major': [major, minor]. */
+  wheelHours?: ColorId[];
 }
 
 type Source = { kind: 'player' } | { kind: 'enemy'; uid: number; dmgMult: number };
@@ -94,6 +98,15 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
     logEnabled: setup.log ?? false,
     log: [],
   };
+  if (ctx.rules.mana === 'wheel') {
+    s.wheel = wheelWeights(setup.deck.map((id) => getCard(ctx.content, id)));
+    s.crystals = [];
+    s.minPip = ctx.rules.wheelMinPip;
+    if (ctx.rules.wheelSplit === 'major' && setup.wheelHours?.length) {
+      s.wheelHours = [...setup.wheelHours];
+      if (ctx.rules.majorGift && GIFTS[s.wheelHours[0]!]) s.gift = s.wheelHours[0];
+    }
+  }
   s.drawPile = setup.deck.map((defId) => ({ uid: s.nextUid++, defId }));
   shuffle(s, s.drawPile);
   for (const id of setup.enemies) {
@@ -116,6 +129,8 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
     e.intent = def.pattern === 'cycle' ? int(s, 0, def.moves.length - 1) : chooseRandomMove(s, def.moves.length, -1);
     s.enemies.push(e);
   }
+  const fightGift = s.gift ? GIFTS[s.gift]?.fight : undefined;
+  if (fightGift) resolveEffects(s, ctx, PLAYER, fightGift, undefined);
   startPlayerTurn(s, ctx);
   return s;
 }
@@ -159,8 +174,8 @@ export function checkPlay(s: CombatState, ctx: Ctx, uid: number, target?: number
   const inst = s.hand.find((c) => c.uid === uid);
   if (!inst) return { ok: false, reason: 'notInHand' };
   const card = getCard(ctx.content, inst.defId);
-  if (!meetsGate(card, s.attunement)) return { ok: false, reason: 'gate' };
-  if (card.cost > s.energy) return { ok: false, reason: 'energy' };
+  if (!meetsGate(card, s.attunement) && !s.crystals) return { ok: false, reason: 'gate' };
+  if (costNow(s, card) > s.energy) return { ok: false, reason: 'energy' };
   if (card.toll && s.player.hp <= card.toll) return { ok: false, reason: 'toll' };
   if (isTargeted(card)) {
     const t = s.enemies.find((e) => e.uid === target);
@@ -169,7 +184,13 @@ export function checkPlay(s: CombatState, ctx: Ctx, uid: number, target?: number
   return { ok: true };
 }
 
+/** What the card costs right now: its cost, or with crystals, plus 1 per off-colour pip. */
+export function costNow(s: CombatState, card: CardDef): number {
+  return s.crystals ? crystalCost(s.crystals, card, s.minPip ?? 1) : card.cost;
+}
+
 export function isGated(s: CombatState, ctx: Ctx, inst: CardInstance): boolean {
+  if (s.crystals) return false;
   return !meetsGate(getCard(ctx.content, inst.defId), s.attunement);
 }
 
@@ -213,14 +234,14 @@ export function legalActions(s: CombatState, ctx: Ctx): CombatAction[] {
     if (seen.has(inst.defId)) continue;
     seen.add(inst.defId);
     const card = getCard(ctx.content, inst.defId);
-    if (!meetsGate(card, s.attunement)) {
+    if (isGated(s, ctx, inst)) {
       if (canChannel(s, ctx, inst.uid)) {
         out.push({ type: 'channel', uid: inst.uid, mode: 'charge' });
         out.push({ type: 'channel', uid: inst.uid, mode: 'draw' });
       }
       continue;
     }
-    if (card.cost > s.energy) continue;
+    if (costNow(s, card) > s.energy) continue;
     if (card.toll && s.player.hp <= card.toll) continue;
     const chargeOpts = riderPayment(s, ctx, card) ? [false, true] : [false];
     for (const useCharge of chargeOpts) {
@@ -267,7 +288,11 @@ function playCard(s: CombatState, ctx: Ctx, uid: number, target: number | undefi
   const pay = useCharge ? riderPayment(s, ctx, card) : null;
   if (useCharge && !pay) throw new Error(`cannot pay the rider of ${card.id}`);
 
-  s.energy -= card.cost;
+  if (s.crystals) {
+    s.stats.offColorPips = (s.stats.offColorPips ?? 0) + offColorPips(s.crystals, card, s.minPip ?? 1);
+    s.crystals = payCrystals(s.crystals, card, s.minPip ?? 1);
+    s.energy = s.crystals.length;
+  } else s.energy -= card.cost;
   s.hand.splice(idx, 1);
   if (card.toll) loseHpOf(s, s.player, card.toll);
   log(s, `Play ${card.name}${pay ? ' (rider)' : ''}`);
@@ -355,6 +380,7 @@ function channel(s: CombatState, ctx: Ctx, uid: number, mode: 'charge' | 'draw')
 }
 
 function endTurn(s: CombatState, ctx: Ctx) {
+  s.stats.crystalsWasted = (s.stats.crystalsWasted ?? 0) + s.energy;
   // 1. Wisps strike the front enemy.
   for (const w of s.wisps) {
     const f = frontEnemy(s);
@@ -412,10 +438,18 @@ function startPlayerTurn(s: CombatState, ctx: Ctx) {
   s.turn++;
   s.stats.turns++;
   startOfOwnTurn(s.player);
+  const turnGift = s.gift ? GIFTS[s.gift]?.turn : undefined;
+  if (turnGift) resolveEffects(s, ctx, PLAYER, turnGift, undefined);
   const allGrow = s.player.status.wispGrowth ?? 0;
   for (const w of s.wisps) w.power += w.grow + allGrow;
   for (const c of quirkColors(ctx, 'chargePerWisp')) if (s.wisps.length) gainCharge(s, ctx, c, s.wisps.length);
   s.energy = s.maxEnergy;
+  if (s.crystals && s.wheel) {
+    const wild = Math.min(ctx.rules.wheelWild, s.maxEnergy);
+    const colored = s.wheelHours ? majorCrystals(s.wheelHours[0]!, s.wheelHours[1], s.maxEnergy - wild) : crystalsForTurn(s.wheel, s.maxEnergy - wild, s.turn);
+    s.crystals = [...colored, ...Array.from({ length: wild }, () => ANY)];
+    s.energy = s.crystals.length;
+  }
   s.cardsPlayedThisTurn = 0;
   s.colorsPlayedThisTurn = [];
   s.channelsThisTurn = 0;
@@ -534,7 +568,10 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
         if (src.kind === 'player') draw(s, ctx, e.n);
         break;
       case 'energy':
-        if (src.kind === 'player') s.energy += e.n;
+        if (src.kind === 'player') {
+          s.energy += e.n;
+          if (s.crystals) for (let i = 0; i < e.n; i++) s.crystals.push(ANY);
+        }
         break;
       case 'heal':
         self.hp = Math.min(self.maxHp, self.hp + e.n);

@@ -19,6 +19,25 @@ export type AttunementFormula =
  * than being hard-coded, so a variant is one object away.
  */
 export interface Rules {
+  /**
+   * How cards are paid for.
+   * - 'gate' (live): Energy pays, Attunement gates.
+   * - 'wheel' (prototype): coloured crystals pay, no gate (see crystals.ts).
+   */
+  mana: 'gate' | 'wheel';
+  /** 'wheel': crystals each turn that pay any pip (the rest follow the deck's Hours). */
+  wheelWild: number;
+  /**
+   * 'wheel': how crystals get their Hours.
+   * - 'deck': follow the deck's Hour share (odd crystals alternate).
+   * - 'major': fixed by the run's major and minor Hour. Order of slots is
+   *   major, major, minor, minor, major, ... so 3 = 2+1, 4 = 2+2, 5 = 3+2.
+   */
+  wheelSplit: 'deck' | 'major';
+  /** 'wheel': least pips a coloured card pays in its Hour. 1 = every coloured card; 0 = printed pips only (basics pay none). */
+  wheelMinPip: number;
+  /** 'wheel' + 'major': the major Hour grants its gift (gifts.ts) in every fight. */
+  majorGift: boolean;
   attunement: AttunementFormula;
   /** `share`: Attunement = round(shareScale * colorPips / max(deck, shareMinDeck)). */
   shareScale: number;
@@ -102,6 +121,11 @@ export interface Rules {
  * Hour only from the shop's Attune service. See src/sim/colorRuleSets.ts.
  */
 export const DEFAULT_RULES: Rules = {
+  mana: 'gate',
+  wheelWild: 0,
+  wheelSplit: 'deck',
+  wheelMinPip: 1,
+  majorGift: false,
   attunement: 'weighted',
   shareScale: 25,
   shareMinDeck: 20,
@@ -129,6 +153,28 @@ export const DEFAULT_RULES: Rules = {
   playerMaxHp: 80,
   maxHandSize: 10,
 };
+
+/**
+ * Prototype: crystal mana (see crystals.ts). Major Hour 2 crystals, minor 1
+ * (4 = 2+2, 5 = 3+2); basics pay no pip; rewards 2 major + 1 minor; no
+ * Attunement filter. Rare pity and paid third Hour as in the colour lab's rec3.
+ */
+export const CRYSTAL_RULES: Rules = {
+  ...DEFAULT_RULES,
+  mana: 'wheel',
+  wheelWild: 0,
+  wheelSplit: 'major',
+  wheelMinPip: 0,
+  majorGift: true,
+  offerMode: 'slots',
+  slotGoldChance: 0,
+  rewardSlack: Infinity,
+  baseAttunement: 2,
+  rarePity: { start: -0.05, step: 0.01, cap: 0.4 },
+  thirdHour: 'paid',
+};
+/** The first crystal prototype: crystals follow the deck's Hours, one wild. */
+export const CRYSTAL_DECK_RULES: Rules = { ...DEFAULT_RULES, mana: 'wheel', wheelWild: 1 };
 
 export interface Ctx {
   content: Content;

@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import type { CardDef, ColorMap } from '../../engine/types.js';
+import type { CardDef, ColorId, ColorMap } from '../../engine/types.js';
+import { crystalCost, crystalPips } from '../../engine/crystals.js';
 import { cardPips } from '../../engine/content.js';
-import { colorDef, colorHex } from '../game.js';
+import { colorDef, colorHex, ctx } from '../game.js';
 import { CardText } from '../text.js';
 import { CardArt } from './CardArt.js';
 import { HourGlyph, LockIcon } from './Icons.js';
@@ -10,6 +11,8 @@ export interface CardViewProps {
   c: CardDef;
   /** Current Attunement, to mark unmet requirements. Omit outside combat. */
   att?: ColorMap;
+  /** Crystal mana: crystals left this turn; cost and pips show what the card costs now. */
+  crystals?: ColorId[];
   /** Energy available; marks the cost red when short. */
   energy?: number;
   riderReady?: boolean;
@@ -21,10 +24,14 @@ export interface CardViewProps {
 
 const TYPE_LABEL = { attack: 'Attack', skill: 'Skill', power: 'Power' } as const;
 
-export const CardView = memo(function CardView({ c, att, energy, riderReady, dim, gives, className = '' }: CardViewProps) {
-  const reqs = Object.entries(c.req).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
-  const gated = att ? reqs.some(([col, v]) => (att[col] ?? 0) < v) : false;
-  const short = energy !== undefined && c.cost > energy;
+export const CardView = memo(function CardView({ c, att, crystals, energy, riderReady, dim, gives, className = '' }: CardViewProps) {
+  // Crystal mana shows the pips a card pays instead of the Attunement it needs.
+  const wheel = ctx.rules.mana === 'wheel' || !!crystals;
+  const reqs = Object.entries(wheel ? crystalPips(c, ctx.rules.wheelMinPip) : c.req).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
+  const gated = att && !wheel ? reqs.some(([col, v]) => (att[col] ?? 0) < v) : false;
+  const cost = crystals ? crystalCost(crystals, c, ctx.rules.wheelMinPip) : c.cost;
+  const short = energy !== undefined && cost > energy;
+  const offColor = (col: string, v: number) => !!crystals && crystals.filter((x) => x === col).length < v && !crystals.includes('any');
   const pips = gives ? (Object.entries(cardPips(c)).filter(([, v]) => (v ?? 0) > 0) as [string, number][]) : [];
   const c1 = c.colors.length ? colorHex(c.colors[0]) : '#c9cff5';
   const c2 = c.colors[1] ? colorHex(c.colors[1]) : c1;
@@ -35,15 +42,15 @@ export const CardView = memo(function CardView({ c, att, energy, riderReady, dim
     >
       <div className="card-inner">
         <div className="card-head">
-          <div className={`cost ${short ? 'short' : ''}`}>{c.cost}</div>
+          <div className={`cost ${short ? 'short' : ''} ${cost > c.cost ? 'taxed' : ''}`}>{cost}</div>
           <div className="card-name">{c.name}</div>
         </div>
         <div className="art-wrap">
           <CardArt c={c} />
           {reqs.length > 0 && (
-            <div className="reqs">
+            <div className={`reqs ${wheel ? 'pips' : ''}`}>
               {reqs.map(([col, v]) => {
-                const unmet = att ? (att[col] ?? 0) < v : false;
+                const unmet = wheel ? offColor(col, v) : att ? (att[col] ?? 0) < v : false;
                 return (
                   <span key={col} className={`req ${unmet ? 'unmet' : ''}`} style={{ ['--rc' as string]: colorHex(col) }}>
                     <HourGlyph hour={col} size={10} color={unmet ? '#fff' : '#0b1024'} />

@@ -198,6 +198,9 @@ export interface CombatStats {
   channels: number;
   chargeSpent: number;
   damageTaken: number;
+  /** 'wheel': pips paid off-colour (2 crystals each) and crystals left unspent at end of turn. */
+  offColorPips?: number;
+  crystalsWasted?: number;
 }
 
 export type CombatPhase = 'player' | 'won' | 'lost';
@@ -225,6 +228,18 @@ export interface CombatState {
   lastWisp: number;
   energy: number;
   maxEnergy: number;
+  /**
+   * rules.mana 'wheel' only: crystals left this turn (energy mirrors the
+   * count) and the deck's Hour weights that colour them. Absent = gate mode.
+   */
+  crystals?: ColorId[];
+  wheel?: ColorMap;
+  /** rules.wheelSplit 'major': [major, minor] Hours that fix the crystals. */
+  wheelHours?: ColorId[];
+  /** rules.wheelMinPip when the fight started. */
+  minPip?: number;
+  /** Major Hour whose gift (gifts.ts) is active this fight. */
+  gift?: ColorId;
   attunement: ColorMap;
   charge: ColorMap;
   drawPile: CardInstance[]; // top of pile = end of array
