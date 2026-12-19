@@ -102,7 +102,18 @@ export const CRITERIA: Crit[] = [
   },
 ];
 
+const WHEEL2: Record<string, [number, string]> = {
+  dead: [4, "Never dead: an off-color card just costs more."],
+  run: [4, "Same as the wheel."],
+  turn: [4, "Pips are spent; the fallback softens the fight over crystals."],
+  splash: [3, "A splash card costs 1 extra per missing pip."],
+  five: [3, "Workable at a price: off-color pips cost double."],
+  read: [3, "Pips, crystals, and an extra-cost rule."],
+};
+for (const c of CRITERIA) c.s.wheel2 = WHEEL2[c.id]!;
+
 const SHORT: Record<string, string> = {
+  wheel2: "Wheel+",
   live: "Live",
   surge: "Surge",
   wheel: "Wheel",

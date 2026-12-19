@@ -262,3 +262,40 @@
     animation: none;
   }
 }
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.tal {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 8px;
+  background: #000;
+  border: 2px solid var(--ok);
+  color: var(--ok);
+}
+.tal.bad {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.pitchbtns {
+  display: flex;
+  gap: 4px;
+}
+.pitchbtns .btn {
+  min-height: 40px;
+  padding: 0 8px;
+}
+.answer.quiet {
+  border-color: var(--edge);
+  background: #0f0b13;
+}
+.answer.quiet h3 {
+  color: var(--bone);
+}
+.pitchbtns .btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

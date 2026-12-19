@@ -7,7 +7,6 @@ import '../src/ui/noir.css';
 import './lab.css';
 import './tour.css';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
 import { CONTENT } from '../src/content/index.js';
 import { shortfall, weightedPips } from '../src/engine/attunement.js';
 import { getCard } from '../src/engine/content.js';
@@ -18,99 +17,11 @@ import { MODELS, pipCost, rng, solve, type TurnState } from './models.js';
 import { replay } from './RunLab.js';
 import { RULE_SETS } from './ruleSets.js';
 import { Glyph, hex, hname, Mana } from './ui.js';
+import { mountDeck, PlayHand, Shows, Try, type Slide } from './slides.js';
 
 const M = Object.fromEntries(MODELS.map((m) => [m.id, m]));
 const PAIR: [string, string] = ['noon', 'vigil'];
 const card = (id: string) => CONTENT.cards[id] as CardDef;
-
-/* ------------------------------------------------------------ shared bits */
-function Try({ children, done }: { children: ReactNode; done?: boolean }) {
-  return <p className={`try ${done ? 'done' : ''}`}>{done ? '✓ ' : 'Try: '}{children}</p>;
-}
-function Shows({ show, children }: { show: boolean; children: ReactNode }) {
-  return <div className={`shows ${show ? 'on' : ''}`} aria-hidden={!show}>{show ? children : null}</div>;
-}
-
-/** A hand you can tap under one model. Reports stuck taps. */
-function PlayHand({ model, start, hand, onTap }: { model: string; start: TurnState; hand: CardDef[]; onTap?: (ok: boolean) => void }) {
-  const m = M[model]!;
-  const [st, setSt] = useState(start);
-  const [played, setPlayed] = useState<number[]>([]);
-  const [shake, setShake] = useState(-1);
-  useEffect(() => {
-    setSt(start);
-    setPlayed([]);
-  }, [start, model]);
-  return (
-    <>
-      <div className="hud">
-        {start.pool ? (
-          <div className="pool">
-            {pool(start.pool, st.pool ?? []).map((u, i) => (
-              <Mana key={i} h={u.h} kind={model === 'wheel' ? 'crystal' : model === 'lands' ? 'source' : 'die'} spent={u.spent} />
-            ))}
-            {start.pool.length === 0 && <span className="empty">No mana</span>}
-          </div>
-        ) : (
-          <>
-            <div className="lantern">
-              <span className="num">{st.energy}</span>
-              <span className="unit">Energy</span>
-            </div>
-            <div className="atts">
-              {Object.entries(start.att ?? {}).map(([h, v]) => (
-                <div key={h} className="att" style={{ ['--h' as string]: hex(h) }}>
-                  <Glyph h={h} size={16} />
-                  <span className="num">{v}</span>
-                  {(st.charge?.[h] ?? 0) > 0 && <span className="charge">{'●'.repeat(st.charge![h]!)}</span>}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-      {start.note && <p className="hud-note">{start.note}</p>}
-      <div className="hand-row">
-        {hand.map((c, i) => {
-          const v = played.includes(i) ? { ok: true } : m.check(st, c);
-          return (
-            <button
-              key={i}
-              className={`slot ${played.includes(i) ? 'played' : ''} ${shake === i ? 'shake' : ''}`}
-              onClick={() => {
-                if (played.includes(i)) return;
-                onTap?.(v.ok);
-                if (!v.ok) {
-                  setShake(i);
-                  setTimeout(() => setShake(-1), 420);
-                  return;
-                }
-                setSt(m.play(st, c));
-                setPlayed([...played, i]);
-              }}
-            >
-              <CardView c={c} dim={!v.ok && !played.includes(i)} />
-              <span className={`why ${v.ok ? '' : v.why}`}>{played.includes(i) ? 'Played' : v.ok ? '' : v.text}</span>
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-}
-function pool(start: string[], left: string[]) {
-  const rest = [...left];
-  const live: { h: string; spent: boolean }[] = [];
-  const gone: { h: string; spent: boolean }[] = [];
-  for (const h of start) {
-    const i = rest.indexOf(h);
-    if (i >= 0) {
-      rest.splice(i, 1);
-      live.push({ h, spent: false });
-    } else gone.push({ h, spent: true });
-  }
-  return [...live, ...gone];
-}
 
 /* ------------------------------------------------------------ slide data */
 /** A pair deck and hand where land-style strands 2+ cards and the live rule strands none. */
@@ -298,7 +209,7 @@ function S5() {
       <div className="table">
         {(pick === null ? STRANDED[3]! : STRANDED[pick]!) && (
           <div className="bars">
-            {MODELS.map((m) => {
+            {MODELS.filter((m) => m.id in STRANDED[0]!.v).map((m) => {
               const v = (pick === null ? STRANDED[3]! : STRANDED[pick]!).v[m.id]!;
               return (
                 <div key={m.id} className="hbar">
@@ -359,7 +270,7 @@ function S6() {
 }
 
 function S7() {
-  const sets = [RULE_SETS.find((r) => r.id === 'live')!, RULE_SETS.find((r) => r.id === 'rec')!];
+  const sets = [RULE_SETS.find((r) => r.id === 'live')!, RULE_SETS.find((r) => r.id === 'rec3')!];
   const runs = useMemo(() => {
     const oneHour = (scr: { offers: { id: string }[] }) => !PAIR.every((h) => scr.offers.some((o) => getCard(CONTENT, o.id).colors.includes(h)));
     let best = 7;
@@ -375,7 +286,7 @@ function S7() {
   const [i, setI] = useState(0);
   return (
     <>
-      <p className="lead">The colors thread is testing complete reward rules. Same seed, two rules, screen by screen.</p>
+      <p className="lead">The colors thread’s final pick: one card of each Hour on every reward, and each Hour starts at 2 Attunement. Same seed, live rule against it, screen by screen.</p>
       <div className="seg">
         <button className="chip" disabled={i === 0} onClick={() => setI(i - 1)}>◀ Prev</button>
         <span className="stepno">Reward {i + 1} of 5</span>
@@ -388,7 +299,7 @@ function S7() {
           const both = PAIR.every((h) => hs.has(h));
           return (
             <div key={s.id} className="side">
-              <h4>{k === 0 ? 'Live today' : 'Hour slots, start at 2'}</h4>
+              <h4>{k === 0 ? 'Live today' : 'Recommended: Hour slots, start at 2'}</h4>
               <div className="offer-row small">
                 {scr.offers.map((o) => (
                   <div key={o.id} className={`slot ${scr.taken === o.id ? 'taken' : ''}`}>
@@ -403,7 +314,7 @@ function S7() {
       </div>
       <Try done={i === 4}>step through all five rewards.</Try>
       <Shows show={i === 4}>
-        On this seed the live rule showed one Hour on {runs[0]!.filter((x) => !PAIR.every((h) => x.offers.some((o) => getCard(CONTENT, o.id).colors.includes(h)))).length} of 5 screens; slots showed both every time. Across the colors thread’s replays, about a third of early live screens show one Hour. Starting at 2 Attunement widens the opening pool so screens repeat less.
+        On this seed the live rule showed one Hour on {runs[0]!.filter((x) => !PAIR.every((h) => x.offers.some((o) => getCard(CONTENT, o.id).colors.includes(h)))).length} of 5 screens; slots showed both every time. Over 10,000 runs it had 0 screens with nothing playable and 96% of runs formed a two-Hour deck by the end of act 1 (live: 67%). Mono and 3+ Hour decks stay viable.
       </Shows>
     </>
   );
@@ -445,7 +356,7 @@ function S9() {
         <h3>What I need from you</h3>
         <ol>
           <li><b>Keep the mana system?</b> Reply “keep mana” in the thread, or tell me you want color to be spent and I’ll prototype the wheel in the real game.</li>
-          <li><b>Reward rule:</b> the colors thread will post its final pick with 10,000-run numbers. Choose there.</li>
+          <li><b>Reward rule:</b> the colors thread recommends “Hour slots, start at 2” (slide 7). Approve it there to make it live.</li>
         </ol>
       </div>
       <p className="lead small">
@@ -455,7 +366,7 @@ function S9() {
   );
 }
 
-const SLIDES: { title: string; body: () => ReactNode }[] = [
+const SLIDES: Slide[] = [
   { title: 'Keep the mana. Fix the rewards.', body: () => <S1 /> },
   { title: 'An Hour can unlock a card or pay for it', body: () => <S2 /> },
   { title: 'Drawn sources leave cards stuck', body: () => <S3 /> },
@@ -467,66 +378,5 @@ const SLIDES: { title: string; body: () => ReactNode }[] = [
   { title: 'Your call', body: () => <S9 /> },
 ];
 
-const hot = (window as unknown as { claude?: { hot?: { snapshot(f: () => unknown): void; ready?(f: (d: unknown) => void): void; data?: unknown } } }).claude?.hot;
 
-function Tour({ first }: { first: number }) {
-  const fromHash = () => {
-    const m = /^#s(\d+)$/.exec(location.hash);
-    return m ? Math.min(SLIDES.length - 1, Math.max(0, Number(m[1]) - 1)) : null;
-  };
-  const [i, setI] = useState(fromHash() ?? first);
-  useEffect(() => {
-    hot?.snapshot(() => ({ i }));
-    history.replaceState(null, '', `#s${i + 1}`);
-  }, [i]);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') setI((x) => Math.min(SLIDES.length - 1, x + 1));
-      if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
-    };
-    const h = () => {
-      const n = fromHash();
-      if (n !== null) setI(n);
-    };
-    addEventListener('keydown', k);
-    addEventListener('hashchange', h);
-    return () => {
-      removeEventListener('keydown', k);
-      removeEventListener('hashchange', h);
-    };
-  }, []);
-  const go = (n: number) => {
-    setI(n);
-    scrollTo(0, 0);
-  };
-  const s = SLIDES[i]!;
-  return (
-    <div className="tour">
-      <header className="tour-top">
-        <span className="kicker">Color and mana · {i + 1} / {SLIDES.length}</span>
-        <div className="dots">
-          {SLIDES.map((_, n) => (
-            <button key={n} className={`dot ${n === i ? 'on' : n < i ? 'past' : ''}`} onClick={() => go(n)} aria-label={`Slide ${n + 1}`} />
-          ))}
-        </div>
-      </header>
-      <main className="slide" key={i}>
-        <h1>{s.title}</h1>
-        {s.body()}
-      </main>
-      <nav className="tour-nav">
-        <button className="btn" disabled={i === 0} onClick={() => go(i - 1)}>Back</button>
-        <button className="btn primary" disabled={i === SLIDES.length - 1} onClick={() => go(i + 1)}>
-          {i === 0 ? 'Show me' : 'Next'}
-        </button>
-      </nav>
-    </div>
-  );
-}
-
-const start = (d: unknown) => {
-  const first = d && typeof d === 'object' && typeof (d as { i?: number }).i === 'number' ? (d as { i: number }).i : 0;
-  createRoot(document.getElementById('root')!).render(<Tour first={first} />);
-};
-if (hot?.ready) hot.ready(start);
-else start(hot?.data ?? {});
+mountDeck(SLIDES, 'Color and mana');

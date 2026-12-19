@@ -29,6 +29,6 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: true,
     target: 'es2022',
     minify: false,
-    rollupOptions: { input: { index: fileURLToPath(new URL('./lab/index.html', import.meta.url)), tour: fileURLToPath(new URL('./lab/tour.html', import.meta.url)) } },
+    rollupOptions: { input: { index: fileURLToPath(new URL('./lab/index.html', import.meta.url)), tour: fileURLToPath(new URL('./lab/tour.html', import.meta.url)), colored: fileURLToPath(new URL('./lab/colored.html', import.meta.url)) } },
   },
 }));

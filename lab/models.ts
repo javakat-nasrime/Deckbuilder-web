@@ -155,6 +155,38 @@ function poolPay(pool: string[], c: CardDef): string[] {
 /** Run-level points for the original Attunement proposal: 3 at start, 6 by act 2, 9 by act 3. */
 export const surgePoints = (stage: Stage) => [3, 6, 9][stage - 1]!;
 
+
+/** Wheel with fallback: any colored pip may be paid with 2 mana of any Hour. */
+function fbShort(pool: string[], c: CardDef): number {
+  let d = 0;
+  for (const [h, n] of Object.entries(pipCost(c))) d += Math.max(0, (n ?? 0) - pool.filter((x) => x === h).length);
+  return d;
+}
+function fbCheck(pool: string[], c: CardDef): Verdict {
+  const d = fbShort(pool, c);
+  const need = c.cost + d;
+  if (need > pool.length) return { ok: false, why: d ? 'color' : 'energy', text: d ? `Costs ${need} with off-color pips, ${pool.length} left` : `Costs ${c.cost}, ${pool.length} left` };
+  return { ok: true, text: d ? `Off-color: costs ${need}` : undefined };
+}
+function fbPay(pool: string[], c: CardDef): string[] {
+  const left = [...pool];
+  let extra = 0;
+  for (const [h, n] of Object.entries(pipCost(c)))
+    for (let i = 0; i < (n ?? 0); i++) {
+      const k = left.indexOf(h);
+      if (k >= 0) left.splice(k, 1);
+      else extra += 2;
+    }
+  let generic = c.cost - Object.values(pipCost(c)).reduce<number>((a, b) => a + (b ?? 0), 0) + extra;
+  while (generic-- > 0 && left.length) {
+    const counts = new Map<string, number>();
+    for (const x of left) counts.set(x, (counts.get(x) ?? 0) + 1);
+    const most = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]![0];
+    left.splice(left.indexOf(most), 1);
+  }
+  return left;
+}
+
 export const MODELS: Model[] = [
   {
     id: "live",
@@ -232,6 +264,22 @@ export const MODELS: Model[] = [
     check: (s, c) => poolCheck(s.pool!, c),
     play: (s, c) => {
       const pool = poolPay(s.pool!, c);
+      return { ...s, pool, energy: pool.length };
+    },
+  },
+  {
+    id: "wheel2",
+    name: "Wheel + 2-for-1 fallback",
+    rule: "Crystal wheel, but any colored pip you lack can be paid with 2 crystals of any Hour.",
+    gains: "Color is still spent each turn, but an off-color card is expensive, never dead. Splashing and five Hours become possible.",
+    costs: "Fixing matters less, and off-color cards need careful costing so splashing is not free.",
+    setup: (deck, stage) => {
+      const per = apportion(hourShare(deck), energyFor(stage));
+      return { energy: energyFor(stage), pool: Object.entries(per).flatMap(([h, n]) => Array(n ?? 0).fill(h)) };
+    },
+    check: (s, c) => fbCheck(s.pool!, c),
+    play: (s, c) => {
+      const pool = fbPay(s.pool!, c);
       return { ...s, pool, energy: pool.length };
     },
   },

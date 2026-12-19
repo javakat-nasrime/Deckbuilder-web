@@ -223,7 +223,7 @@ export function HandLab({
                   key={i}
                   h={u.h}
                   kind={
-                    model.id === "wheel"
+                    model.id.startsWith("wheel")
                       ? "crystal"
                       : model.id === "lands"
                         ? "source"
