@@ -243,7 +243,8 @@ function startCombat(run: RunState, ctx: Ctx, tier: 'fight' | 'elite' | 'boss') 
     attunement: attunementNow(run, ctx),
     enemies: enc.enemies,
     seed: deriveSeed(run.seed, 1000 + run.combatCount),
-    enemyHpMult: scale.hp,
+    enemyHpMult: scale.hp * (prog?.enemyHp[tier] ?? 1),
+    bossHpMult: prog?.enemyHp.boss ?? 1,
     enemyStrength: scale.str,
     wheelHours: [...run.colors],
   });

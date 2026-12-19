@@ -53,6 +53,8 @@ export interface CombatSetup {
   /** Act scaling for non-boss enemies: HP multiplier and starting strength. */
   enemyHpMult?: number;
   enemyStrength?: number;
+  /** HP multiplier for bosses (rules.progression.enemyHp). */
+  bossHpMult?: number;
   log?: boolean;
   /** rules.wheelSplit 'major': [major, minor]. */
   wheelHours?: ColorId[];
@@ -127,7 +129,7 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
   for (const id of setup.enemies) {
     const def = getEnemy(ctx.content, id);
     const scaled = def.tier !== 'boss';
-    const hp = Math.round(int(s, def.hp[0], def.hp[1]) * (scaled ? (setup.enemyHpMult ?? 1) : 1));
+    const hp = Math.round(int(s, def.hp[0], def.hp[1]) * (scaled ? (setup.enemyHpMult ?? 1) : (setup.bossHpMult ?? 1)));
     const e: EnemyState = {
       uid: s.nextUid++,
       defId: id,

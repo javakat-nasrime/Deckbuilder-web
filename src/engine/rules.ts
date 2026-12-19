@@ -15,8 +15,8 @@ export type AttunementFormula =
   | 'highwater';
 
 /**
- * Relics (keepsakes), a third rarity and card upgrades (Kindle). Prototype,
- * off in the live rules until MFR picks a design.
+ * Relics (keepsakes), a third rarity and card upgrades (Kindle). Live since
+ * MFR picked "Build all three" (2026-12-19).
  */
 export interface ProgressionRules {
   /** Uncommon becomes its own reward tier with these odds (rest after rare = common). */
@@ -42,6 +42,8 @@ export interface ProgressionRules {
   /** Keepsake rarity weights for Dread offers [common, uncommon, rare]. */
   eliteKeepWeights: [number, number, number];
   keepPrice: { common: number; uncommon: number; rare: number };
+  /** Enemy HP multipliers that pay for the extra player power. */
+  enemyHp: { fight: number; elite: number; boss: number };
 }
 
 export const PROGRESSION: ProgressionRules = {
@@ -58,6 +60,8 @@ export const PROGRESSION: ProgressionRules = {
   startGift: true,
   eliteKeepWeights: [0.5, 0.35, 0.15],
   keepPrice: { common: 150, uncommon: 190, rare: 250 },
+  // Tuned so the sim bot wins about as often as before these systems (52% -> 55%).
+  enemyHp: { fight: 1.25, elite: 1.6, boss: 1.9 },
 };
 
 /**
@@ -159,7 +163,7 @@ export interface Rules {
   baseEnergy: number;
   playerMaxHp: number;
   maxHandSize: number;
-  /** Relics, rarity tier and upgrades (prototype). null = off. */
+  /** Relics (keepsakes), the Uncommon tier and Kindle. null = off (before 2026-12-19). */
   progression: ProgressionRules | null;
 }
 
@@ -200,7 +204,7 @@ export const DEFAULT_RULES: Rules = {
   baseEnergy: 3,
   playerMaxHp: 80,
   maxHandSize: 10,
-  progression: null,
+  progression: PROGRESSION,
 };
 
 /**

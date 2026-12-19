@@ -25,20 +25,26 @@ const arg = (k: string, d: number) => {
 const mode = process.argv.find((a) => ['runs', 'keepsakes', 'screens', 'audit'].includes(a)) ?? 'runs';
 const RUNS = arg('--runs', 40);
 const HP = arg('--hp', 1);
+const EF = arg('--ef', 1);
+const EE = arg('--ee', 1);
+const EB = arg('--eb', 1);
+if (EF !== 1 || EE !== 1 || EB !== 1) PROGRESSION.enemyHp = { fight: EF, elite: EE, boss: EB };
 const strat = STRATEGIES.balanced as Strategy;
 
 const OFF: Partial<ProgressionRules> = { kindle: false, keepsakes: false, startGift: false, cacheKeepsake: false, shopKeepsake: false, eliteKindledCard: false, rarity3: false };
-const only = (p: Partial<ProgressionRules>): ProgressionRules => ({ ...PROGRESSION, ...OFF, ...p });
+const only = (p: Partial<ProgressionRules>): ProgressionRules => ({ ...PROGRESSION, ...OFF, enemyHp: { fight: 1, elite: 1, boss: 1 }, ...p });
 
+const BEFORE: Rules = { ...DEFAULT_RULES, progression: null };
 export const VARIANTS: [string, Rules][] = [
+  ['before', BEFORE],
+  ['+uncommon', { ...BEFORE, progression: only({ rarity3: true }) }],
+  ['+kindle', { ...BEFORE, progression: only({ kindle: true, eliteKindledCard: true }) }],
+  ['+gift', { ...BEFORE, progression: only({ startGift: true }) }],
+  ['+keepsakes', { ...BEFORE, progression: only({ keepsakes: true, startGift: true, cacheKeepsake: true, shopKeepsake: true }) }],
+  ['all untuned', { ...BEFORE, progression: { ...PROGRESSION, enemyHp: { fight: 1, elite: 1, boss: 1 } } }],
   ['live', DEFAULT_RULES],
-  ['+uncommon', { ...DEFAULT_RULES, progression: only({ rarity3: true }) }],
-  ['+kindle', { ...DEFAULT_RULES, progression: only({ kindle: true, eliteKindledCard: true }) }],
-  ['+gift', { ...DEFAULT_RULES, progression: only({ startGift: true }) }],
-  ['+keepsakes', { ...DEFAULT_RULES, progression: only({ keepsakes: true, startGift: true, cacheKeepsake: true, shopKeepsake: true }) }],
-  ['all', { ...DEFAULT_RULES, progression: PROGRESSION }],
+  ['crystal before', { ...CRYSTAL_RULES, progression: null }],
   ['crystal', CRYSTAL_RULES],
-  ['crystal+all', { ...CRYSTAL_RULES, progression: { ...PROGRESSION, startGift: false } }],
 ];
 
 interface Outcome {
