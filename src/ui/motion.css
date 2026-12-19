@@ -536,3 +536,11 @@
   color: #0b0809;
   box-shadow: 3px 3px 0 #000;
 }
+
+/* ---- Crowded hand: rules text wraps into the visible strip of each covered card ---- */
+.hand.crowded .hand-card:not(:last-child):not(.selected) .card-text {
+  text-align: left;
+  padding-right: max(4px, calc(var(--cw) - var(--vis) + 2px));
+  font-size: 8cqw;
+  line-height: 1.1;
+}
