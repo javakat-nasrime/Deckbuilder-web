@@ -1,10 +1,11 @@
 /** Non-combat screens: title, pair choice, rewards, Peddler, Hearth, Wayside, end. */
 import { useState } from 'react';
-import { attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
+import { ACT_LENGTH, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
 import type { CardDef } from '../../engine/types.js';
 import { sfx } from '../audio.js';
 import { Backdrop, Lamplighter } from '../components/Backdrop.js';
 import { CardView } from '../components/Card.js';
+import { ActMapView, MapLegend } from './ActMap.js';
 import { CoinIcon, HeartIcon, HourGlyph } from '../components/Icons.js';
 import { Sheet } from '../components/Sheet.js';
 import { ACT_NAMES, card, colorHex, ctx, deckListing, NODE_LABEL, PAIR_NAMES } from '../game.js';
@@ -132,7 +133,7 @@ function CardPick({ c, att, onClose, action }: { c: CardDef; att?: Record<string
   return (
     <Sheet title={c.name} onClose={onClose}>
       <div className="card-focus">
-        <CardView c={c} att={att} className="big" />
+        <CardView c={c} att={att} gives className="big" />
         <div className="kw-list">
           {cardKeywords(c).map((k) => (
             <p key={k}>
@@ -159,11 +160,11 @@ export function Reward({ run, gold, onPick }: { run: RunState; gold: number; onP
             <CoinIcon size={18} /> +{gold}
           </div>
         )}
-        <p className="hint">Choose a card</p>
+        <p className="hint">Choose a card. Its Attunement counts once taken.</p>
         <div className="reward-cards">
           {run.rewardCards.map((id, i) => (
             <button key={id} className="reward-card" style={{ ['--i' as string]: i }} onClick={() => (sfx.tap(), setFocus(id))}>
-              <CardView c={card(id)} att={attunementAfter(run, id)} />
+              <CardView c={card(id)} att={attunementAfter(run, id)} gives />
             </button>
           ))}
         </div>
@@ -223,7 +224,7 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
         <div className="shop-grid">
           {run.shop.map((s, i) => (
             <button key={i} className={`shop-item ${s.sold ? 'sold' : ''} ${s.price > run.gold ? 'pricey' : ''}`} disabled={s.sold} onClick={() => (sfx.tap(), setFocus(i))}>
-              <CardView c={card(s.cardId)} att={attunementAfter(run, s.cardId)} />
+              <CardView c={card(s.cardId)} att={attunementAfter(run, s.cardId)} gives />
               <span className="price">
                 {s.sold ? (
                   'Sold'
@@ -385,7 +386,7 @@ export function DeckSheet({
       <div className="card-grid">
         {deckListing(run.deck).map(({ id, count }) => (
           <button key={id} className={`grid-card ${onPick ? 'pickable' : ''}`} onClick={() => onPick?.(run.deck.indexOf(id))} disabled={!onPick}>
-            <CardView c={card(id)} att={att} />
+            <CardView c={card(id)} att={att} gives />
             {count > 1 && <span className="count">×{count}</span>}
           </button>
         ))}
@@ -397,13 +398,9 @@ export function DeckSheet({
 export function PathSheet({ run, onClose }: { run: RunState; onClose: () => void }) {
   return (
     <Sheet title={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} onClose={onClose}>
-      <div className="path">
-        {run.nodes.map((n, i) => (
-          <div key={i} className={`path-node ${n} ${i < run.nodeIndex ? 'done' : i === run.nodeIndex ? 'here' : ''}`}>
-            <span className="pn-dot" />
-            <span className="pn-label">{NODE_LABEL[n]}</span>
-          </div>
-        ))}
+      <div className="map-sheet">
+        <ActMapView run={run} />
+        <MapLegend />
       </div>
     </Sheet>
   );
@@ -422,7 +419,7 @@ export function EndScreen({ run, onNew }: { run: RunState; onNew: () => void }) 
         <p className="flavor">
           {won
             ? 'The five lights catch. The long night ends.'
-            : `Fell in Act ${run.act}: ${ACT_NAMES[run.act - 1]}, step ${run.nodeIndex + 1}/${run.nodes.length}.`}
+            : `Fell in Act ${run.act}: ${ACT_NAMES[run.act - 1]}, step ${run.nodeIndex + 1}/${ACT_LENGTH}.`}
         </p>
         <div className="stats">
           <div>

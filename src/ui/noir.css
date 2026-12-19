@@ -644,3 +644,372 @@ h4 {
   font-size: 11px;
   letter-spacing: 0.04em;
 }
+
+/* Attunement a card adds to the deck, shown in deck, reward and shop views */
+.card-inner {
+  position: relative;
+}
+.gives {
+  position: absolute;
+  left: 2.5cqw;
+  bottom: 2.5cqw;
+  display: flex;
+  gap: 1.5cqw;
+}
+.give {
+  display: inline-flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 0.8cqw 2.4cqw 0.8cqw 1.6cqw;
+  background: #0b0809;
+  color: #fff;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 9.6cqw;
+  line-height: 1;
+  box-shadow: inset 0 0 0 0.8cqw var(--rc);
+}
+.card-inner:has(.gives) .card-text {
+  padding-bottom: 14cqw;
+}
+
+/* ---------------------------------------------------------------- combat composition
+ * Side view: the Lamplighter stands in the left column facing the enemies in the
+ * right column. Every enemy is a flex column (intent / art / name / HP / statuses)
+ * whose art shrinks to the height available, so the intent stays on screen on
+ * short viewports and with the browser bar showing.
+ */
+.field {
+  display: grid;
+  grid-template-columns: minmax(112px, 36%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.field > .backdrop {
+  grid-area: 1 / 1 / -1 / -1;
+}
+.enemies {
+  grid-column: 2;
+  grid-row: 1;
+  align-items: stretch;
+  justify-content: space-evenly;
+  gap: 6px;
+  padding: 10px 8px 12px 0;
+  min-width: 0;
+}
+.enemy,
+.enemies.n1 .enemy,
+.enemies.n3 .enemy,
+.enemies.n4 .enemy {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  height: 100%;
+  justify-content: flex-end;
+}
+.enemy-body,
+.enemies.n1 .enemy-body,
+.tier-elite .enemy-body,
+.tier-boss .enemy-body,
+.enemies.n1 .enemy.tier-boss .enemy-body {
+  flex: 0 1 auto;
+  min-height: 48px;
+  width: 100%;
+  max-width: 230px;
+  aspect-ratio: 1;
+}
+.enemy-art {
+  width: 100%;
+  height: 100%;
+}
+.intent {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  flex: none;
+  margin-bottom: 4px;
+  animation: bob-y 2.4s ease-in-out infinite;
+}
+@keyframes bob-y {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.enemy-name {
+  flex: none;
+  margin-top: 2px;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.15;
+}
+.enemy .hpbar {
+  flex: none;
+  width: 100%;
+  max-width: 150px;
+}
+.enemy .statuses {
+  flex: none;
+  min-height: 26px;
+}
+
+.hero-row {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 0;
+  padding: 10px 4px 12px 10px;
+}
+.hero,
+.hero-art {
+  width: 100%;
+}
+.hero {
+  flex: 0 1 auto;
+  min-height: 60px;
+  max-height: 210px;
+  aspect-ratio: 200 / 270;
+  align-self: center;
+  max-width: 150px;
+}
+.hero-art {
+  height: 100%;
+}
+.wisps {
+  order: -1;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-bottom: 0;
+}
+.hero-stats {
+  flex: none;
+  padding-left: 0;
+}
+.hero-sub {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.incoming {
+  justify-content: center;
+  font-size: 12px;
+}
+
+/* Three or more enemies: enemies take the full width, the hero row goes under them. */
+.field:has(.enemies.n3),
+.field:has(.enemies.n4) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.enemies.n3,
+.enemies.n4 {
+  grid-column: 1;
+  padding: 8px 6px 4px;
+}
+.field:has(.enemies.n3) .hero-row,
+.field:has(.enemies.n4) .hero-row {
+  grid-column: 1;
+  grid-row: 2;
+  flex-direction: row;
+  align-items: flex-end;
+  padding: 0 10px 8px;
+}
+.field:has(.enemies.n3) .hero,
+.field:has(.enemies.n4) .hero {
+  width: 64px;
+  min-height: 0;
+  flex: none;
+}
+.field:has(.enemies.n3) .hero-stats,
+.field:has(.enemies.n4) .hero-stats {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Keyword help sits in the hero column's empty top, clear of the intents. */
+.glossary {
+  right: auto;
+  width: calc(36% - 12px);
+  min-width: 104px;
+  background: rgba(0, 0, 0, 0.9);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.field:has(.enemies.n3) .glossary,
+.field:has(.enemies.n4) .glossary {
+  top: auto;
+  bottom: 96px;
+  right: 8px;
+  width: auto;
+}
+
+.glossary:empty {
+  display: none;
+}
+.grid-card .count {
+  top: auto;
+  bottom: 6px;
+  right: 6px;
+  left: auto;
+  padding: 2px 7px;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 0 0 1.5px var(--sec-edge);
+}
+
+/* ---------------------------------------------------------------- act map */
+.map-screen {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  min-height: 0;
+}
+.map-head {
+  flex: none;
+  text-align: center;
+  padding: 10px 12px 8px;
+  background: #000;
+  border-bottom: 2px solid var(--line);
+}
+.map-head h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #fff;
+}
+.actmap-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* faint chart grid, neutral so it never competes with rooms */
+  background:
+    repeating-linear-gradient(0deg, transparent 0 65px, #15111b 65px 66px),
+    #0b0809;
+  -webkit-overflow-scrolling: touch;
+}
+.actmap {
+  flex: none;
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.actmap .edge {
+  stroke: #5a5068;
+  stroke-width: 2.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.actmap .edge.walked {
+  stroke: var(--amber);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.actmap .edge.open {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  animation: march 0.8s linear infinite;
+}
+@keyframes march {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+.room .disc {
+  fill: #000;
+  stroke: var(--rc);
+  stroke-width: 2.5;
+}
+.room.past {
+  opacity: 0.35;
+}
+.room.visited .disc {
+  fill: #2a1f0a;
+  stroke: var(--amber);
+  stroke-width: 3.5;
+}
+.room.here .disc {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.room.can {
+  cursor: pointer;
+}
+.room .hit {
+  fill: transparent;
+}
+.room .pulse {
+  fill: none;
+  stroke: var(--rc);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: room-pulse 1.2s ease-out infinite;
+}
+@keyframes room-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.room.can .disc {
+  stroke-width: 3.5;
+  fill: #15111b;
+}
+.room.can:active .disc {
+  fill: var(--rc);
+}
+.room-boss .disc {
+  stroke-width: 4;
+  fill: #1a0508;
+}
+.map-legend {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 8px 10px calc(8px + var(--safe-bottom, 0px));
+  background: #000;
+  border-top: 2px solid var(--line);
+}
+.ml-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text);
+}
+.map-sheet {
+  display: flex;
+  flex-direction: column;
+  height: min(70dvh, 620px);
+}
+.map-sheet .actmap-scroll {
+  border: 1px solid var(--line);
+}
+.give svg {
+  width: 11cqw;
+  height: 11cqw;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

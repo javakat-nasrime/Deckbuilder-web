@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RunAction, RunState } from '../engine/run.js';
+import { ACT_LENGTH, type RunAction, type RunState } from '../engine/run.js';
 import type { CombatAction, CombatState } from '../engine/types.js';
 import { isMuted, setMuted, sfx } from './audio.js';
+import { getSpeed, setSpeed, SPEED_LABEL, SPEEDS } from './speed.js';
 import { CoinIcon, DeckIcon, HeartIcon, MenuIcon, SoundIcon } from './components/Icons.js';
 import { Sheet } from './components/Sheet.js';
 import { ACT_NAMES, applyRun, loadRun, newRun, NODE_LABEL, saveRun } from './game.js';
 import { Combat } from './screens/Combat.js';
+import { ActMapScreen } from './screens/ActMap.js';
 import { DeckSheet, EndScreen, PairSelect, PathSheet, Rest, Reward, Shop, Title, Wayside } from './screens/Screens.js';
 
 type Screen = 'title' | 'pair' | 'run';
@@ -31,6 +33,7 @@ export function App() {
   const [goldGain, setGoldGain] = useState(0);
   const [sheet, setSheet] = useState<'deck' | 'menu' | 'path' | null>(null);
   const [muted, setMutedState] = useState(isMuted());
+  const [speed, setSpeedState] = useState(getSpeed());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => saveRun(run), [run]);
@@ -126,6 +129,8 @@ export function App() {
         onLeave={() => dispatch({ type: 'leaveShop' })}
       />
     );
+  } else if (run.phase === 'path') {
+    body = <ActMapScreen run={run} onMove={(id) => dispatch({ type: 'move', node: id })} />;
   } else if (run.phase === 'rest') {
     body = <Rest run={run} onRest={() => dispatch({ type: 'rest' })} />;
   } else if (run.phase === 'event') {
@@ -148,7 +153,7 @@ export function App() {
           <button className="tb-path" onClick={() => setSheet('path')}>
             <span className="tb-act">Act {run.act}</span>
             <span className="tb-node">
-              {NODE_LABEL[run.nodes[run.nodeIndex] ?? 'fight']} {run.nodeIndex + 1}/{run.nodes.length}
+              {run.phase === 'path' ? 'Map' : NODE_LABEL[run.nodes[run.nodeIndex] ?? 'fight']} {Math.max(1, run.nodeIndex + 1)}/{ACT_LENGTH}
             </span>
           </button>
           <button className="tb-btn" onClick={() => setSheet('deck')} aria-label="Deck">
@@ -175,6 +180,26 @@ export function App() {
             >
               <SoundIcon size={16} on={!muted} /> Sound {muted ? 'off' : 'on'}
             </button>
+            <div className="menu-row" role="radiogroup" aria-label="Animation speed">
+              <span className="menu-label">Animation speed</span>
+              <div className="seg">
+                {SPEEDS.map((sp) => (
+                  <button
+                    key={sp}
+                    role="radio"
+                    aria-checked={speed === sp}
+                    className={`seg-btn ${speed === sp ? 'on' : ''}`}
+                    onClick={() => {
+                      setSpeed(sp);
+                      setSpeedState(sp);
+                      sfx.tap();
+                    }}
+                  >
+                    {SPEED_LABEL[sp]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <button className="btn wide" onClick={() => (setSheet(null), setScreen('title'))}>
               Save & quit
             </button>

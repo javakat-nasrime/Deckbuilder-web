@@ -1,13 +1,13 @@
 /**
  * Run layer: a 3-act climb of combats, rewards, shops, rests and events.
  *
- * Phase 1 uses a linear node list per act (fixed template, shuffled middle) so
- * the simulator can play whole runs. The branching map is a phase 3 UI
- * concern and can replace `buildAct` without touching the rest.
+ * Each act is a branching map (see map.ts) climbed one room at a time to the
+ * boss; `nodes` records the room types visited so far.
  */
 import { computeAttunement, nextHighWater, shortfall } from './attunement.js';
 import { getCard, type Encounter } from './content.js';
 import { createCombat, step as combatStep } from './combat.js';
+import { generateMap, MAP_FLOORS, type ActMap } from './map.js';
 import { deriveSeed, int, pick, shuffle, weighted } from './rng.js';
 import type { Ctx } from './rules.js';
 import type { CardDef, ColorMap, CombatAction, CombatState, CombatStats, Rarity } from './types.js';
@@ -20,7 +20,7 @@ export interface ShopOffer {
   sold: boolean;
 }
 
-export type RunPhase = 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'won' | 'lost';
+export type RunPhase = 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'path' | 'won' | 'lost';
 
 export interface RunStats {
   combatsWon: number;
@@ -38,9 +38,14 @@ export interface RunState {
   starterId: string;
   colors: string[];
   act: 1 | 2 | 3;
-  /** Index into `nodes` of the current node. */
+  /** Floor of the current room in this act (0-based); -1 before the first room. */
   nodeIndex: number;
+  /** Room types visited this act, one per floor so far. */
   nodes: NodeType[];
+  /** This act's branching map. */
+  map: ActMap;
+  /** Map id of the current room; -1 before the first room. */
+  mapPos: number;
   phase: RunPhase;
   hp: number;
   maxHp: number;
@@ -70,6 +75,7 @@ export type RunAction =
   | { type: 'leaveShop' }
   | { type: 'attune'; color: string }
   | { type: 'rest' }
+  | { type: 'move'; node: number }
   | { type: 'event'; choice: 'gold' } | { type: 'event'; choice: 'remove'; deckIndex: number };
 
 // Tunables for the run economy. Kept here, not in Rules, until the simulator
@@ -93,7 +99,7 @@ export const ECONOMY = {
   actScaling: [
     { hp: 1, str: 0 },
     { hp: 1.3, str: 0 },
-    { hp: 1.6, str: 1 },
+    { hp: 1.5, str: 1 },
   ],
 };
 
@@ -106,9 +112,11 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): R
     starterId: starter.id,
     colors: [...starter.colors],
     act: 1,
-    nodeIndex: 0,
+    nodeIndex: -1,
     nodes: [],
-    phase: 'combat',
+    map: { nodes: [], boss: -1 },
+    mapPos: -1,
+    phase: 'path',
     hp: ctx.rules.playerMaxHp,
     maxHp: ctx.rules.playerMaxHp,
     maxEnergy: ctx.rules.baseEnergy,
@@ -134,21 +142,26 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): R
   };
   for (const id of run.deck) for (const c of getCard(ctx.content, id).colors) run.baseline[c] = (run.baseline[c] ?? 0) + 1;
   run.highWater = nextHighWater(run.deck, ctx.content, {});
-  run.nodes = buildAct(run);
-  enterNode(run, ctx);
+  startAct(run);
   return run;
 }
 
-/** 15 nodes: 3 fights, 10 shuffled, a rest, then the boss. */
-function buildAct(run: RunState): NodeType[] {
-  const middle: NodeType[] = ['fight', 'fight', 'fight', 'fight', 'elite', 'elite', 'shop', 'rest', 'event', 'cache'];
-  shuffle(run, middle);
-  // Keep elites out of the first middle slot so act 1 starts gently.
-  if (middle[0] === 'elite') {
-    const k = middle.findIndex((n) => n !== 'elite');
-    [middle[0], middle[k]] = [middle[k] as NodeType, 'elite'];
-  }
-  return ['fight', 'fight', 'fight', ...middle, 'rest', 'boss'];
+/** Rooms in an act, counting the boss. */
+export const ACT_LENGTH = MAP_FLOORS + 1;
+
+function startAct(run: RunState) {
+  // Each act's map has its own seed, so it never depends on choices made earlier in the run.
+  run.map = generateMap({ rng: deriveSeed(run.seed, 100 + run.act) });
+  run.nodes = [];
+  run.nodeIndex = -1;
+  run.mapPos = -1;
+  run.phase = 'path';
+}
+
+/** Map ids the player can move to next. */
+export function mapChoices(run: RunState): number[] {
+  if (run.mapPos < 0) return run.map.nodes.filter((n) => n.floor === 0).map((n) => n.id);
+  return run.map.nodes[run.mapPos]?.next ?? [];
 }
 
 export function attunementNow(run: RunState, ctx: Ctx, deck: readonly string[] = run.deck): ColorMap {
@@ -258,6 +271,15 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
       run.colors.push(action.color);
       return;
     }
+    case 'move': {
+      if (run.phase !== 'path') throw new Error('not choosing a room');
+      if (!mapChoices(run).includes(action.node)) throw new Error(`room ${action.node} not reachable`);
+      const room = run.map.nodes[action.node]!;
+      run.mapPos = room.id;
+      run.nodeIndex = room.floor;
+      run.nodes.push(room.type);
+      return enterNode(run, ctx);
+    }
     case 'rest':
       if (run.phase !== 'rest') throw new Error('not at a rest site');
       run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * ECONOMY.restHealPct));
@@ -344,17 +366,14 @@ function afterReward(run: RunState, ctx: Ctx) {
     }
     run.act = (run.act + 1) as 2 | 3;
     run.hp = Math.min(run.maxHp, run.hp + Math.round((run.maxHp - run.hp) * ECONOMY.actHealPct));
-    run.nodes = buildAct(run);
-    run.nodeIndex = 0;
-    return enterNode(run, ctx);
+    return startAct(run);
   }
   advance(run, ctx);
 }
 
-function advance(run: RunState, ctx: Ctx) {
-  run.nodeIndex++;
-  if (run.nodeIndex >= run.nodes.length) throw new Error('ran off the end of the act');
-  enterNode(run, ctx);
+function advance(run: RunState, _ctx: Ctx) {
+  if (currentNode(run) === 'boss') throw new Error('ran off the end of the act');
+  run.phase = 'path';
 }
 
 /** Cards that can appear as rewards or in shops. */

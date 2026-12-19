@@ -140,7 +140,7 @@ const gloam: CardDef[] = [
   card({ id: 'gloam_smolder', name: 'Smolder', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 1 }, effects: [wither(5)], text: 'Apply 5 Wither.', rating: 6 }),
   card({ id: 'gloam_blood_lantern', name: 'Blood Lantern', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, toll: 2, effects: [dmg(14)], text: 'Toll 2. Deal 14 damage.', rating: 6 }),
   card({ id: 'gloam_dimming', name: 'Dimming', colors: [GLOAM], rarity: 'common', type: 'skill', cost: 1, req: { gloam: 2 }, effects: [wither(2, 'allFoes'), blk(5)], text: 'Apply 2 Wither to all enemies. Gain 5 Block.', rating: 6 }),
-  card({ id: 'gloam_sunset_pact', name: 'Sunset Pact', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 2, req: { gloam: 3 }, toll: 2, effects: [aoe(11)], charge: rider(GLOAM, 2, wither(2, 'allFoes')), text: 'Toll 2. Deal 11 damage to all enemies. Gloam 2: Apply 2 Wither to all enemies.', rating: 6 }),
+  card({ id: 'gloam_sunset_pact', name: 'Sunset Pact', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 3 }, toll: 2, effects: [aoe(7)], charge: rider(GLOAM, 2, wither(2, 'allFoes')), text: 'Toll 2. Deal 7 damage to all enemies. Gloam 2: Apply 2 Wither to all enemies.', rating: 6 }),
   card({ id: 'gloam_siphon_dusk', name: 'Siphon Dusk', colors: [GLOAM], rarity: 'common', type: 'attack', cost: 1, req: { gloam: 2 }, effects: [dmg(7), heal(3)], text: 'Deal 7 damage. Heal 3 HP.', rating: 6 }),
   card({ id: 'gloam_final_ember', name: 'Final Ember', colors: [GLOAM], rarity: 'rare', type: 'attack', cost: 1, req: { gloam: 5 }, effects: [dmg(4, { scale: { per: 'targetWither', mult: 3 } })], text: 'Deal 4 damage, plus 3 per Wither on the target.', rating: 8 }),
   card({ id: 'gloam_hourglass', name: 'Hourglass Turned', colors: [GLOAM], rarity: 'rare', type: 'skill', cost: 1, req: { gloam: 4 }, toll: 4, fade: true, effects: [energy(2), draw(3)], text: 'Toll 4. Gain 2 Energy. Draw 3 cards. Fade.', rating: 8 }),
@@ -217,7 +217,7 @@ const golds: CardDef[] = [
 const colorless: CardDef[] = [
   card({ id: 'prism_lantern', name: 'Prism Lantern', colors: [], rarity: 'common', type: 'skill', cost: 1, effects: [blk(5), chorus(2, draw(1)), chorus(3, energy(1))], text: 'Gain 5 Block. Chorus 2: Draw 1 card. Chorus 3: Gain 1 Energy.', rating: 5 }),
   card({ id: 'prism_five_hour_strike', name: 'Five-Hour Strike', colors: [], rarity: 'common', type: 'attack', cost: 1, effects: [dmg(5), chorus(3, dmg(10))], text: 'Deal 5 damage. Chorus 3: Deal 10 more damage.', rating: 5 }),
-  card({ id: 'prism_full_day', name: 'The Full Day', colors: [], rarity: 'rare', type: 'attack', cost: 2, effects: [aoe(10), chorus(3, aoe(12))], text: 'Deal 10 damage to all enemies. Chorus 3: Deal 12 more damage to all enemies.', rating: 6 }),
+  card({ id: 'prism_full_day', name: 'The Full Day', colors: [], rarity: 'rare', type: 'attack', cost: 1, effects: [aoe(8), chorus(3, aoe(8))], text: 'Deal 8 damage to all enemies. Chorus 3: Deal 8 more damage to all enemies.', rating: 6 }),
   card({ id: 'prism_borrowed_light', name: 'Borrowed Light', colors: [], rarity: 'common', type: 'skill', cost: 0, fade: true, effects: [gainCharge(DAWN, 1), gainCharge(NOON, 1), gainCharge(GLOAM, 1), gainCharge(MID, 1), gainCharge(VIGIL, 1)], text: 'Gain 1 Charge of every color. Fade.', rating: 4 }),
 ];
 
