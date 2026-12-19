@@ -1013,3 +1013,99 @@ h4 {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Crystal mana prototype (rules.mana 'wheel'). */
+.crystal-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 6px 0 4px;
+  background: none;
+  border: 0;
+}
+.gem {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transform: rotate(45deg);
+  background: var(--hc);
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--hc), 0 0 12px color-mix(in srgb, var(--hc) 60%, transparent);
+}
+.gem > svg {
+  transform: rotate(-45deg);
+}
+.gem.wild {
+  background: #f1e6cf;
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #f1e6cf;
+}
+.gem.wild > b {
+  transform: rotate(-45deg);
+  color: #0b0809;
+  font-size: 14px;
+  line-height: 1;
+}
+.gem.spent {
+  background: #1a1520;
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #3a3248;
+}
+.crystal-row.refill-0 .gem:not(.spent) {
+  animation: gem-in-0 calc(320ms * var(--spd, 1)) ease-out both;
+}
+.crystal-row.refill-1 .gem:not(.spent) {
+  animation: gem-in-1 calc(320ms * var(--spd, 1)) ease-out both;
+}
+@keyframes gem-in-0 {
+  from {
+    transform: rotate(45deg) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes gem-in-1 {
+  from {
+    transform: rotate(45deg) scale(0.3);
+    opacity: 0;
+  }
+}
+.cost.taxed {
+  background: #ff5a4a;
+  color: #000;
+}
+.reqs.pips .req {
+  border-radius: 0;
+}
+.hour-card.minor {
+  cursor: pointer;
+  opacity: 0.8;
+}
+.hour-card.major {
+  box-shadow: 0 0 0 3px var(--hc);
+}
+.mm-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0b0809;
+  background: var(--hc);
+}
+.hour-card.minor .mm-tag {
+  color: var(--hc);
+  background: #000;
+  border: 2px solid var(--hc);
+}
+.mm-gift {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--bone, #f1e6cf);
+}
+.mm-gift b {
+  color: var(--hc);
+}
+.mm-gift.off {
+  opacity: 0.55;
+}

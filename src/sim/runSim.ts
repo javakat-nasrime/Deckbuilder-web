@@ -2,6 +2,7 @@
 import { meetsGate } from '../engine/attunement.js';
 import { getCard } from '../engine/content.js';
 import type { Ctx } from '../engine/rules.js';
+import type { CombatStats } from '../engine/types.js';
 import { attunementNow, startRun, stepRun, type RunState } from '../engine/run.js';
 import { chooseAction, TURN_LIMIT } from './combatBot.js';
 import { chooseRunAction, type Strategy } from './draftBot.js';
@@ -44,10 +45,11 @@ export interface FightRecord {
   turns: number;
   won: boolean;
   deck: string[];
+  stats?: CombatStats;
 }
 
-export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy, fights?: FightRecord[]): RunResult {
-  const run = startRun(ctx, { seed, starterId });
+export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy, fights?: FightRecord[], major?: string): RunResult {
+  const run = startRun(ctx, { seed, starterId, major });
   let guard = 0;
   let current: FightRecord | null = null;
   let currentCombat: unknown = null;
@@ -78,6 +80,7 @@ export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strate
         current.hpEnd = Math.max(0, combat.player.hp);
         current.turns = combat.turn;
         current.won = combat.phase === 'won';
+        current.stats = combat.stats;
         fights.push(current);
         current = null;
       }

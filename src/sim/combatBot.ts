@@ -4,7 +4,7 @@
  * beats ending the turn. It is not optimal; it is consistent, which is what a
  * balance comparison needs.
  */
-import { aliveEnemies, incomingDamage, intentOf, isGated, isSteadfast, legalActions, step } from '../engine/combat.js';
+import { aliveEnemies, incomingDamage, intentOf, costNow, isGated, isSteadfast, legalActions, step } from '../engine/combat.js';
 import { getCard, getEnemy } from '../engine/content.js';
 import type { Ctx } from '../engine/rules.js';
 import type { CardInstance, CombatAction, CombatState, Fighter } from '../engine/types.js';
@@ -114,7 +114,7 @@ export function evaluate(s: CombatState, ctx: Ctx): number {
   for (const inst of s.hand) {
     if (isGated(s, ctx, inst)) continue;
     v += 1.5;
-    const cost = getCard(ctx.content, inst.defId).cost;
+    const cost = costNow(s, getCard(ctx.content, inst.defId));
     if (cost > 0 && cost <= s.energy) affordable++;
   }
   v += ENERGY_VALUE * Math.min(s.energy, affordable);

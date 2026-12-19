@@ -1,4 +1,5 @@
 /** Non-combat screens: title, pair choice, rewards, Peddler, Hearth, Wayside, end. */
+import { GIFTS } from '../../engine/gifts.js';
 import { useState } from 'react';
 import { ACT_LENGTH, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
 import type { CardDef } from '../../engine/types.js';
@@ -48,8 +49,12 @@ export function Title({ hasSave, onContinue, onNew }: { hasSave: boolean; onCont
 
 // ---------------------------------------------------------------------------
 
-export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) => void; onBack: () => void }) {
+export function PairSelect({ onStart, onBack }: { onStart: (starterId: string, major?: string) => void; onBack: () => void }) {
   const [picked, setPicked] = useState<string[]>(['dawn', 'vigil']);
+  // Crystal mana prototype: one Hour is major (2 crystals), the other minor (1).
+  const majorMode = ctx.rules.mana === 'wheel' && ctx.rules.wheelSplit === 'major';
+  const [majorPick, setMajorPick] = useState<string>('dawn');
+  const major = picked.includes(majorPick) ? majorPick : picked[0];
   const order = ctx.content.colors.map((c) => c.id);
   const toggle = (id: string) => {
     sfx.charge(id);
@@ -89,7 +94,18 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
         {picked.map((id) => {
           const c = ctx.content.colors.find((x) => x.id === id)!;
           return (
-            <div key={id} className="hour-card" style={{ ['--hc' as string]: c.hex }}>
+            <div
+              key={id}
+              className={`hour-card ${majorMode ? (id === major ? 'major' : 'minor') : ''}`}
+              style={{ ['--hc' as string]: c.hex }}
+              onClick={majorMode ? () => setMajorPick(id) : undefined}
+            >
+              {majorMode && picked.length === 2 && <div className="mm-tag">{id === major ? 'Major · 2 crystals' : 'Minor · 1 crystal · tap for major'}</div>}
+              {majorMode && ctx.rules.majorGift && GIFTS[id] && (
+                <p className={`mm-gift ${id === major ? '' : 'off'}`}>
+                  <b>{GIFTS[id]!.name}:</b> {GIFTS[id]!.text}
+                </p>
+              )}
               <h3>
                 <HourGlyph hour={id} size={16} color={c.hex} /> {c.name}
               </h3>
@@ -119,7 +135,7 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
         </div>
       )}
       <div className="screen-foot">
-        <button className="btn play wide" disabled={!starterId} onClick={() => starterId && onStart(starterId)}>
+        <button className="btn play wide" disabled={!starterId} onClick={() => starterId && onStart(starterId, majorMode ? major : undefined)}>
           Start climb
         </button>
       </div>
