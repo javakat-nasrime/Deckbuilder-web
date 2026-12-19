@@ -108,6 +108,23 @@ export const sfx = {
     tone(1319, 0.1, { type: 'square', vol: 0.05 });
     tone(1760, 0.2, { type: 'square', vol: 0.05, delay: 0.07 });
   },
+  /** One card flicked off the draw pile. */
+  draw: (delay = 0) => hiss(0.07, { freq: 4200, q: 1.2, vol: 0.12, delay }),
+  /** A card slid onto the discard pile. */
+  discard: (delay = 0) => hiss(0.09, { freq: 1800, q: 0.9, vol: 0.1, delay }),
+  /** Riffle: a burst of short flicks. */
+  shuffle: () => {
+    for (let i = 0; i < 9; i++) hiss(0.04, { freq: 3000 + (i % 3) * 600, q: 1.5, vol: 0.09, delay: i * 0.035 });
+  },
+  /** Energy lantern refilled. */
+  refill: () => {
+    tone(392, 0.18, { type: 'triangle', vol: 0.08 });
+    tone(587, 0.25, { type: 'triangle', vol: 0.07, delay: 0.06 });
+  },
+  kill: () => {
+    tone(90, 0.5, { type: 'sawtooth', vol: 0.12, slide: 0.4 });
+    hiss(0.4, { freq: 700, q: 0.5, vol: 0.3 });
+  },
   heal: () => [523, 659, 784].forEach((f, i) => tone(f, 0.4, { vol: 0.08, delay: i * 0.07 })),
 };
 
