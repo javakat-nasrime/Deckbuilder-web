@@ -132,6 +132,9 @@ export function labRunAction(run: RunState, ctx: Ctx, bot: ColorBot): RunAction 
       if (bi >= 0 && bv >= bot.buyThreshold) return { type: 'buy', index: bi };
       return { type: 'leaveShop' };
     }
+    case 'path':
+      // Same as the draft bot: take the first door, so rule sets see the same map.
+      return { type: 'door', index: 0 };
     case 'rest':
       return { type: 'rest' };
     case 'event': {

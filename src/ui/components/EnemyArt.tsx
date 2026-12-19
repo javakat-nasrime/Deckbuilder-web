@@ -242,7 +242,7 @@ function Shape({ id, eye }: { id: string; eye: string }): ReactNode {
 export const EnemyArt = memo(function EnemyArt({ id }: { id: string }) {
   const eye = ENEMY_EYE[id] ?? '#F5C451';
   return (
-    <svg className="enemy-art" viewBox="0 0 120 120" aria-hidden="true">
+    <svg className="enemy-art" viewBox="0 0 120 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <ellipse cx="60" cy="112" rx="44" ry="6" fill="#000" opacity="0.35" />
       {/* Comic noir: lantern rim from the lower left, the enemy's own Hour light from behind. */}
       <g className="rim-layer" style={{ ['--rim' as string]: '#ffb21e' }} transform="translate(-2.2 1.6)">

@@ -132,7 +132,7 @@ function CardPick({ c, att, onClose, action }: { c: CardDef; att?: Record<string
   return (
     <Sheet title={c.name} onClose={onClose}>
       <div className="card-focus">
-        <CardView c={c} att={att} className="big" />
+        <CardView c={c} att={att} gives className="big" />
         <div className="kw-list">
           {cardKeywords(c).map((k) => (
             <p key={k}>
@@ -159,11 +159,11 @@ export function Reward({ run, gold, onPick }: { run: RunState; gold: number; onP
             <CoinIcon size={18} /> +{gold}
           </div>
         )}
-        <p className="hint">Choose a card</p>
+        <p className="hint">Choose a card. Its Attunement counts once taken.</p>
         <div className="reward-cards">
           {run.rewardCards.map((id, i) => (
             <button key={id} className="reward-card" style={{ ['--i' as string]: i }} onClick={() => (sfx.tap(), setFocus(id))}>
-              <CardView c={card(id)} att={attunementAfter(run, id)} />
+              <CardView c={card(id)} att={attunementAfter(run, id)} gives />
             </button>
           ))}
         </div>
@@ -223,7 +223,7 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
         <div className="shop-grid">
           {run.shop.map((s, i) => (
             <button key={i} className={`shop-item ${s.sold ? 'sold' : ''} ${s.price > run.gold ? 'pricey' : ''}`} disabled={s.sold} onClick={() => (sfx.tap(), setFocus(i))}>
-              <CardView c={card(s.cardId)} att={attunementAfter(run, s.cardId)} />
+              <CardView c={card(s.cardId)} att={attunementAfter(run, s.cardId)} gives />
               <span className="price">
                 {s.sold ? (
                   'Sold'
@@ -385,7 +385,7 @@ export function DeckSheet({
       <div className="card-grid">
         {deckListing(run.deck).map(({ id, count }) => (
           <button key={id} className={`grid-card ${onPick ? 'pickable' : ''}`} onClick={() => onPick?.(run.deck.indexOf(id))} disabled={!onPick}>
-            <CardView c={card(id)} att={att} />
+            <CardView c={card(id)} att={att} gives />
             {count > 1 && <span className="count">×{count}</span>}
           </button>
         ))}
@@ -395,15 +395,39 @@ export function DeckSheet({
 }
 
 export function PathSheet({ run, onClose }: { run: RunState; onClose: () => void }) {
+  // Middle nodes ahead are chosen through doors, so show them as counts, not an order.
+  const lastMiddle = run.nodes.length - 3;
+  const choosing = run.phase === 'path';
+  const here = choosing ? run.nodeIndex - 1 : run.nodeIndex;
+  const fixedAhead = run.nodes.map((n, i) => ({ n, i })).filter(({ i }) => i > here && (i < 3 || i > lastMiddle));
+  const left = new Map<string, number>();
+  run.nodes.forEach((n, i) => {
+    if (i > here && i >= 3 && i <= lastMiddle) left.set(n, (left.get(n) ?? 0) + 1);
+  });
+  const row = (n: string, i: number) => (
+    <div key={i} className={`path-node ${n} ${i < here ? 'done' : i === here ? 'here' : ''}`}>
+      <span className="pn-dot" />
+      <span className="pn-label">{NODE_LABEL[n]}</span>
+    </div>
+  );
   return (
     <Sheet title={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} onClose={onClose}>
       <div className="path">
-        {run.nodes.map((n, i) => (
-          <div key={i} className={`path-node ${n} ${i < run.nodeIndex ? 'done' : i === run.nodeIndex ? 'here' : ''}`}>
-            <span className="pn-dot" />
-            <span className="pn-label">{NODE_LABEL[n]}</span>
+        {run.nodes.slice(0, here + 1).map((n, i) => row(n, i))}
+        {fixedAhead.filter(({ i }) => i < 3).map(({ n, i }) => row(n, i))}
+        {left.size > 0 && (
+          <div className="path-left">
+            <span className="pn-label">Behind the doors</span>
+            <span className="pl-counts">
+              {[...left.entries()].map(([n, k]) => (
+                <span key={n} className={`chip pl-${n}`}>
+                  {NODE_LABEL[n]} ×{k}
+                </span>
+              ))}
+            </span>
           </div>
-        ))}
+        )}
+        {fixedAhead.filter(({ i }) => i > lastMiddle).map(({ n, i }) => row(n, i))}
       </div>
     </Sheet>
   );

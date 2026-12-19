@@ -104,6 +104,27 @@ describe('run layer', () => {
     expect(() => stepRun(run, ctx, { type: 'rest' })).toThrow();
   });
 
+  it('offers doors in the middle of an act and keeps the act node set', () => {
+    const run = startRun(ctx, { seed: 9, starterId: 'gloam_midnight' });
+    run.nodeIndex = 2;
+    const before = [...run.nodes].sort();
+    run.combat = null;
+    run.phase = 'reward';
+    run.rewardCards = [];
+    stepRun(run, ctx, { type: 'pickCard', cardId: null });
+    expect(run.phase).toBe('path');
+    const doors = run.doors!;
+    expect(doors[0]).toBe(3);
+    expect(doors.length).toBeGreaterThan(1);
+    const types = doors.map((d) => run.nodes[d]);
+    expect(new Set(types).size).toBe(types.length);
+    const pickType = run.nodes[doors[doors.length - 1]!];
+    stepRun(run, ctx, { type: 'door', index: doors.length - 1 });
+    expect(run.nodes[3]).toBe(pickType);
+    expect([...run.nodes].sort()).toEqual(before);
+    expect(run.phase).not.toBe('path');
+  });
+
   it('plays a full run to the end deterministically', () => {
     const a = playRun(ctx, 77, 'noon_vigil', STRATEGIES.balanced!);
     const b = playRun(ctx, 77, 'noon_vigil', STRATEGIES.balanced!);

@@ -124,7 +124,7 @@ const MAG = '#ff2d6f';
 /** The Lamplighter: hooded, lantern raised, rim-lit by its own light. */
 export const Lamplighter = memo(function Lamplighter({ glow }: { glow: string }) {
   return (
-    <svg className="hero-art" viewBox="-6 0 200 270" aria-hidden="true">
+    <svg className="hero-art" viewBox="-6 0 200 270" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <circle cx="170" cy="74" r="34" fill={glow} opacity="0.22" className="lantern-glow" />
       <path d="M10 262 L196 262 L170 250 L30 250 Z" fill="#000" opacity="0.7" />
       <Part d="M96 40 L182 14 L184 20 L98 48 Z" base="#3a2414" rim={AMB} dx={0} dy={3} />
