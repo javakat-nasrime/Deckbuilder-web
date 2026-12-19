@@ -1,54 +1,69 @@
 /**
- * What a player sees on the first reward screens of a run: for each of the
- * first N card rewards, the share of offered cards that would be locked after
- * taking them and the share outside the run's two Hours.
+ * Standing check on what players see on reward screens. Replays the reward
+ * screens of many seeded runs (draft only: fights are auto-won, see
+ * openings.ts) under the live rules and content, and fails if any screen
+ * breaks the offer contract:
  *
- *   npm run sim:rewards -- [--runs N] [--screens N]
+ * - every screen shows 3 cards and at least one is playable,
+ * - no offered card is locked after taking it,
+ * - no offered card is outside the run's Hours.
+ *
+ *   npm run sim:rewards -- [--runs 10000] [--screens 5|all]
+ *
+ * Run it after any change to cards, colors, Attunement or reward rules. Exit
+ * code 1 on a violation, with the first offending screens printed.
  */
-import { shortfall } from '../engine/attunement.js';
-import { getCard } from '../engine/content.js';
 import { CONTENT } from '../content/index.js';
 import { DEFAULT_RULES, type Ctx } from '../engine/rules.js';
-import { attunementNow, startRun, stepRun } from '../engine/run.js';
-import { chooseAction } from './combatBot.js';
+import { ECONOMY } from '../engine/run.js';
 import { chooseRunAction, STRATEGIES, type Strategy } from './draftBot.js';
+import { addScreen, emptyStats, formatScreen, replayOpenings, type OpeningRun, type ScreenStats } from './openings.js';
 
-const argv = process.argv.slice(2);
-const arg = (k: string) => {
-  const i = argv.indexOf(k);
-  return i >= 0 ? argv[i + 1] : undefined;
-};
-const runs = Number(arg('--runs') ?? 500);
-const screens = Number(arg('--screens') ?? 5);
-const ctx: Ctx = { content: CONTENT, rules: DEFAULT_RULES };
-const strat = STRATEGIES.balanced as Strategy;
-
-const stats = Array.from({ length: screens }, () => ({ screens: 0, offers: 0, locked: 0, offColor: 0, noPlayable: 0 }));
-for (let i = 0; i < runs; i++) {
-  const run = startRun(ctx, { seed: 1 + i, starterId: CONTENT.starters[i % CONTENT.starters.length]!.id });
-  let seen = 0;
-  let guard = 0;
-  while (run.phase !== 'won' && run.phase !== 'lost' && seen < screens && ++guard < 100000) {
-    if (run.phase === 'reward' && run.rewardCards.length) {
-      const st = stats[seen]!;
-      st.screens++;
-      let playable = 0;
-      for (const id of run.rewardCards) {
-        const c = getCard(ctx.content, id);
-        st.offers++;
-        const locked = shortfall(c, attunementNow(run, ctx, [...run.deck, id])) > 0;
-        if (locked) st.locked++;
-        else playable++;
-        if (c.colors.some((x) => !run.colors.includes(x))) st.offColor++;
-      }
-      if (!playable) st.noPlayable++;
-      seen++;
-    }
-    if (run.phase === 'combat' && run.combat) stepRun(run, ctx, { type: 'combat', action: chooseAction(run.combat, ctx) });
-    else stepRun(run, ctx, chooseRunAction(run, ctx, strat));
-  }
+export interface CheckResult {
+  perScreen: ScreenStats[];
+  total: ScreenStats;
+  violations: { seed: number; starterId: string; line: string }[];
 }
-const pct = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(0)}%`;
-console.log('| Reward screen | Offered cards locked after taking | Offered cards outside your Hours | Screens with no playable card |');
-console.log('|---|---|---|---|');
-stats.forEach((s, i) => console.log(`| ${i + 1} | ${pct(s.locked, s.offers)} | ${pct(s.offColor, s.offers)} | ${pct(s.noPlayable, s.screens)} |`));
+
+export function checkRewards(ctx: Ctx, runs: number, screens?: number, seed = 1): CheckResult {
+  const strat = STRATEGIES.balanced as Strategy;
+  const rs: OpeningRun[] = replayOpenings({ ctx, runs, seed, screens, decide: (r, c) => chooseRunAction(r, c, strat) });
+  const perScreen: ScreenStats[] = [];
+  const total = emptyStats();
+  const violations: CheckResult['violations'] = [];
+  for (const r of rs) {
+    r.screens.forEach((s, i) => {
+      perScreen[i] ??= emptyStats();
+      addScreen(perScreen[i]!, s, ctx.content, ECONOMY.offers);
+      addScreen(total, s, ctx.content, ECONOMY.offers);
+      const bad = s.offers.length < ECONOMY.offers || !s.offers.some((o) => !o.locked) || s.offers.some((o) => o.locked || o.offHour);
+      if (bad) violations.push({ seed: r.seed, starterId: r.starterId, line: formatScreen(s, ctx.content) });
+    });
+  }
+  return { perScreen, total, violations };
+}
+
+if (process.argv[1]?.endsWith('rewardCheck.ts')) {
+  const argv = process.argv.slice(2);
+  const arg = (k: string) => {
+    const i = argv.indexOf(k);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  const runs = Number(arg('--runs') ?? 10000);
+  const sc = arg('--screens') ?? '5';
+  const res = checkRewards({ content: CONTENT, rules: DEFAULT_RULES }, runs, sc === 'all' ? undefined : Number(sc));
+  const pct = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(1)}%`;
+  const show = sc === 'all' ? res.perScreen.slice(0, 12) : res.perScreen;
+  console.log(`Reward screens of ${runs} seeded runs (draft only).\n`);
+  console.log('| Reward screen | Screens | Fewer than 3 cards | No playable card | Locked after taking | Outside your Hours | Both Hours shown |');
+  console.log('|---|---|---|---|---|---|---|');
+  show.forEach((s, i) => console.log(`| ${i + 1} | ${s.screens} | ${s.short} | ${s.noPlayable} | ${pct(s.locked, s.offers)} | ${pct(s.offHour, s.offers)} | ${pct(s.bothHours, s.bothEligible)} |`));
+  const t = res.total;
+  console.log(`| all | ${t.screens} | ${t.short} | ${t.noPlayable} | ${pct(t.locked, t.offers)} | ${pct(t.offHour, t.offers)} | ${pct(t.bothHours, t.bothEligible)} |`);
+  if (res.violations.length) {
+    console.log(`\nFAIL: ${res.violations.length} screens break the offer contract. First 10:`);
+    for (const v of res.violations.slice(0, 10)) console.log(`- seed ${v.seed} ${v.starterId}: ${v.line}`);
+    process.exit(1);
+  }
+  console.log('\nPASS: every screen shows 3 cards, all playable when taken, all in your Hours.');
+}

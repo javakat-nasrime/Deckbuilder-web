@@ -56,6 +56,10 @@ export interface RunState {
   shop: ShopOffer[];
   combatCount: number;
   stats: RunStats;
+  /** Rare offset for rules.rarePity (absent in older saves = start value). */
+  rareOffset?: number;
+  /** Times the shop's Attune service was used (rules.thirdHour 'paid'). */
+  attunes?: number;
 }
 
 export type RunAction =
@@ -64,6 +68,7 @@ export type RunAction =
   | { type: 'buy'; index: number }
   | { type: 'remove'; deckIndex: number }
   | { type: 'leaveShop' }
+  | { type: 'attune'; color: string }
   | { type: 'rest' }
   | { type: 'event'; choice: 'gold' } | { type: 'event'; choice: 'remove'; deckIndex: number };
 
@@ -147,7 +152,10 @@ function buildAct(run: RunState): NodeType[] {
 }
 
 export function attunementNow(run: RunState, ctx: Ctx, deck: readonly string[] = run.deck): ColorMap {
-  return computeAttunement(deck, ctx.content, ctx.rules, { highWater: run.highWater, baseline: run.baseline });
+  const att = computeAttunement(deck, ctx.content, ctx.rules, { highWater: run.highWater, baseline: run.baseline });
+  const base = ctx.rules.baseAttunement;
+  if (base) for (const c of run.colors) att[c] = (att[c] ?? 0) + base;
+  return att;
 }
 
 export function currentNode(run: RunState): NodeType {
@@ -238,6 +246,18 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
     case 'leaveShop':
       if (run.phase !== 'shop') throw new Error('not in a shop');
       return advance(run, ctx);
+    case 'attune': {
+      if (run.phase !== 'shop') throw new Error('not in a shop');
+      if (ctx.rules.thirdHour !== 'paid') throw new Error('Attune is not offered under these rules');
+      if (run.colors.includes(action.color) || !ctx.content.colors.some((c) => c.id === action.color)) throw new Error(`cannot attune to ${action.color}`);
+      const price = attunePrice(run, ctx);
+      if (price > run.gold) throw new Error('cannot afford Attune');
+      run.gold -= price;
+      run.stats.goldSpent += price;
+      run.attunes = (run.attunes ?? 0) + 1;
+      run.colors.push(action.color);
+      return;
+    }
     case 'rest':
       if (run.phase !== 'rest') throw new Error('not at a rest site');
       run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * ECONOMY.restHealPct));
@@ -250,6 +270,10 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
   }
 }
 
+export function attunePrice(run: RunState, ctx: Ctx): number {
+  return ctx.rules.attunePrice + ctx.rules.attuneStep * (run.attunes ?? 0);
+}
+
 export function removePrice(run: RunState): number {
   return ECONOMY.removeBase + ECONOMY.removeStep * run.removals;
 }
@@ -258,6 +282,17 @@ function addCard(run: RunState, ctx: Ctx, id: string) {
   run.deck.push(id);
   run.stats.cardsAdded++;
   run.highWater = nextHighWater(run.deck, ctx.content, run.highWater);
+  // 'lead' start: the first other Hour to reach extraHourPips becomes the partner.
+  if (ctx.rules.startMode === 'lead' && run.colors.length === 1) {
+    const att = attunementNow(run, ctx);
+    let best: string | null = null;
+    for (const c of ctx.content.colors) {
+      if (c.id === run.colors[0]) continue;
+      const v = att[c.id] ?? 0;
+      if (v >= ctx.rules.extraHourPips && (best === null || v > (att[best] ?? 0))) best = c.id;
+    }
+    if (best) run.colors.push(best);
+  }
 }
 
 function removeCard(run: RunState, ctx: Ctx, idx: number) {
@@ -283,8 +318,21 @@ function finishCombat(run: RunState, ctx: Ctx) {
   if (node === 'boss') run.stats.bossesWon++;
   const g = node === 'boss' ? ECONOMY.bossGold : node === 'elite' ? int(run, ...ECONOMY.eliteGold) : int(run, ...ECONOMY.fightGold);
   run.gold += g;
-  run.rewardCards = rollOffers(run, ctx, node === 'boss' ? 'boss' : node === 'elite' ? 'elite' : 'fight', ECONOMY.offers, ctx.rules.rewardSlack, { in: runHours(run, ctx) });
+  const kind = node === 'boss' ? 'boss' : node === 'elite' ? 'elite' : 'fight';
+  run.rewardCards =
+    ctx.rules.offerMode === 'slots' ? rollSlots(run, ctx, kind) : rollOffers(run, ctx, kind, ECONOMY.offers, ctx.rules.rewardSlack, { in: runHours(run, ctx) }, true);
   run.phase = 'reward';
+}
+
+/**
+ * Simulator only: end the current combat as a win with no HP lost, so
+ * draft-only replays can walk thousands of runs' reward screens quickly.
+ */
+export function winCombatForSim(run: RunState, ctx: Ctx): void {
+  if (run.phase !== 'combat' || !run.combat) throw new Error('not in combat');
+  run.combat.phase = 'won';
+  run.combat.player.hp = run.hp;
+  finishCombat(run, ctx);
 }
 
 function afterReward(run: RunState, ctx: Ctx) {
@@ -325,8 +373,9 @@ export function rewardPool(ctx: Ctx): CardDef[] {
  * buys). Rewards never offer cards outside these.
  */
 export function runHours(run: RunState, ctx: Ctx): string[] {
-  const att = attunementNow(run, ctx);
   const out = [...run.colors];
+  if (ctx.rules.thirdHour !== 'shopWild') return out;
+  const att = attunementNow(run, ctx);
   for (const [c, v] of Object.entries(att)) if (!out.includes(c) && (v ?? 0) >= ctx.rules.extraHourPips) out.push(c);
   return out;
 }
@@ -345,35 +394,108 @@ export function rollOffers(
   n: number,
   slack: number,
   hours?: { in: string[] } | { out: string[] },
+  /** Card rewards move the rare offset (rules.rarePity); shops only read it. */
+  track = false,
 ): string[] {
   const all = rewardPool(ctx);
-  const deckColors = new Set(run.deck.flatMap((id) => getCard(ctx.content, id).colors));
   const inHours = (c: CardDef) => {
     if (!hours) return true;
     if ('in' in hours) return c.colors.every((x) => hours.in.includes(x));
     return c.colors.some((x) => !hours.out.includes(x));
   };
-  const ok = (c: CardDef) =>
-    inHours(c) && (!needsChorus3(c) || deckColors.size >= 3) && shortfall(c, attunementNow(run, ctx, [...run.deck, c.id])) <= slack;
-  const byRarity = (r: Rarity) => all.filter((c) => c.rarity === r && ok(c));
+  const ok = offerFilter(run, ctx, slack);
+  const byRarity = (r: Rarity) => all.filter((c) => c.rarity === r && inHours(c) && ok(c));
   const commons = byRarity('common');
   const rares = byRarity('rare');
   const out: string[] = [];
   for (let i = 0; i < n * 4 && out.length < n; i++) {
-    const wantRare = weighted(run, [true, false], [ECONOMY.rareChance[kind], 1 - ECONOMY.rareChance[kind]]);
-    const pool = (wantRare && rares.length ? rares : commons.length ? commons : rares).filter((c) => !out.includes(c.id));
+    const wantRare = rollRare(run, ctx, kind, track);
+    // Filter out cards already on this screen before choosing the rarity pool,
+    // so an exhausted rare pool falls back to commons instead of ending the screen.
+    const r = rares.filter((c) => !out.includes(c.id));
+    const cm = commons.filter((c) => !out.includes(c.id));
+    const pool = wantRare && r.length ? r : cm.length ? cm : r;
     if (!pool.length) break;
     out.push(pick(run, pool).id);
   }
   return out;
 }
 
+/** Cards that may be offered now: Chorus 3 rule and Attunement slack. */
+function offerFilter(run: RunState, ctx: Ctx, slack: number): (c: CardDef) => boolean {
+  const deckColors = new Set(run.deck.flatMap((id) => getCard(ctx.content, id).colors));
+  const now = attunementNow(run, ctx);
+  return (c) => (!needsChorus3(c) || Math.max(deckColors.size, run.colors.length) >= 3) && shortfall(c, ctx.rules.offerCountsOwnPips ? attunementNow(run, ctx, [...run.deck, c.id]) : now) <= slack;
+}
+
+/** Roll rare or not, applying and (on card rewards) updating the rare offset. */
+function rollRare(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'boss' | 'shop', track: boolean): boolean {
+  const pity = ctx.rules.rarePity;
+  const base = ECONOMY.rareChance[kind];
+  if (!pity || kind === 'boss') {
+    const r = weighted(run, [true, false], [base, 1 - base]);
+    if (pity && track && r) run.rareOffset = pity.start;
+    return r;
+  }
+  const off = run.rareOffset ?? pity.start;
+  const p = Math.min(1, Math.max(0, base + off));
+  const r = weighted(run, [true, false], [p, 1 - p]);
+  if (track) run.rareOffset = r ? pity.start : Math.min(pity.cap, off + pity.step);
+  return r;
+}
+
+/**
+ * rules.offerMode 'slots': one card per run Hour plus a flex slot, each
+ * playable when taken (slack rules.rewardSlack). With one run Hour ('lead'
+ * start), slots 2 and 3 show two different other Hours.
+ */
+export function rollSlots(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'boss'): string[] {
+  const all = rewardPool(ctx);
+  const ok = offerFilter(run, ctx, ctx.rules.rewardSlack);
+  const hours = runHours(run, ctx);
+  const out: string[] = [];
+  const mono = (h: string) => (c: CardDef) => c.colors.length === 1 && c.colors[0] === h;
+  const fill = (match: (c: CardDef) => boolean): boolean => {
+    const wantRare = rollRare(run, ctx, kind, true);
+    const cands = all.filter((c) => match(c) && ok(c) && !out.includes(c.id));
+    const rares = cands.filter((c) => c.rarity === 'rare');
+    const commons = cands.filter((c) => c.rarity === 'common');
+    const pool = wantRare && rares.length ? rares : commons.length ? commons : rares;
+    if (!pool.length) return false;
+    out.push(pick(run, pool).id);
+    return true;
+  };
+  const anyHour = (c: CardDef) => c.colors.length > 0 && c.colors.every((x) => hours.includes(x));
+  if (hours.length === 1) {
+    const lead = hours[0] as string;
+    const others = shuffle(run, ctx.content.colors.map((c) => c.id).filter((c) => c !== lead));
+    fill(mono(lead)) || fill(anyHour);
+    let k = 0;
+    while (out.length < ECONOMY.offers && k < others.length) fill(mono(others[k++] as string));
+    return out;
+  }
+  const [a, b, ...rest] = hours as [string, string, ...string[]];
+  fill(mono(a)) || fill(anyHour);
+  fill(mono(b)) || fill(anyHour);
+  // Flex: a gold card of the run's Hours when one is playable, else a third
+  // Hour, a Chorus card for 3+ Hour decks, or either Hour.
+  const gold = (c: CardDef) => c.colors.length > 1 && c.colors.every((x) => hours.includes(x));
+  const third = (c: CardDef) => (c.colors.length === 1 && rest.includes(c.colors[0] as string)) || (c.colors.length === 0 && rest.length > 0);
+  const goldNow = ctx.rules.slotGoldChance >= 1 || weighted(run, [true, false], [ctx.rules.slotGoldChance, 1 - ctx.rules.slotGoldChance]);
+  if (!(goldNow && all.some((c) => gold(c) && ok(c) && !out.includes(c.id)) && fill(gold))) {
+    if (!(rest.length && fill(third))) fill(anyHour);
+  }
+  return out;
+}
+
 function buildShop(run: RunState, ctx: Ctx): ShopOffer[] {
   // Most of the shop is your Hours, up to one Attunement short (a deliberate
-  // bet). One slot is a playable card from another Hour: the way into a third.
+  // bet). Under thirdHour 'shopWild', one slot is a playable card from another
+  // Hour: the way into a third. Otherwise the shop's Attune service is.
   const hours = runHours(run, ctx);
-  const mine = rollOffers(run, ctx, 'shop', ECONOMY.shopSize - 1, ctx.rules.shopSlack, { in: hours });
-  const wild = rollOffers(run, ctx, 'shop', 1, 0, { out: hours });
+  const wildSlot = ctx.rules.thirdHour === 'shopWild';
+  const mine = rollOffers(run, ctx, 'shop', ECONOMY.shopSize - (wildSlot ? 1 : 0), ctx.rules.shopSlack, { in: hours });
+  const wild = wildSlot ? rollOffers(run, ctx, 'shop', 1, 0, { out: hours }) : [];
   const ids = [...mine, ...wild];
   return ids.map((id) => {
     const c = getCard(ctx.content, id);
