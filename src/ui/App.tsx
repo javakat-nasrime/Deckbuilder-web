@@ -5,10 +5,11 @@ import { isMuted, setMuted, sfx } from './audio.js';
 import { getSpeed, setSpeed, SPEED_LABEL, SPEEDS } from './speed.js';
 import { CoinIcon, DeckIcon, HeartIcon, MenuIcon, SoundIcon } from './components/Icons.js';
 import { Sheet } from './components/Sheet.js';
-import { ACT_NAMES, applyRun, loadRun, manaMode, newRun, NODE_LABEL, saveRun, setManaMode } from './game.js';
+import { ACT_NAMES, applyRun, ctx, loadRun, manaMode, newRun, NODE_LABEL, saveRun, setManaMode } from './game.js';
 import { Combat } from './screens/Combat.js';
 import { ActMapScreen } from './screens/ActMap.js';
-import { DeckSheet, EndScreen, PairSelect, PathSheet, Rest, Reward, Shop, Title, Wayside } from './screens/Screens.js';
+import { DeckSheet, EndScreen, KeepsakePick, PairSelect, PathSheet, Rest, Reward, Shop, Title, Wayside } from './screens/Screens.js';
+import { KeepGem, KeepsakeSheet, KeepTile, keepView, runKeepViews } from './components/Keepsakes.js';
 
 type Screen = 'title' | 'pair' | 'run';
 
@@ -31,7 +32,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('title');
   const [ended, setEnded] = useState<CombatState | null>(null);
   const [goldGain, setGoldGain] = useState(0);
-  const [sheet, setSheet] = useState<'deck' | 'menu' | 'path' | null>(null);
+  const [sheet, setSheet] = useState<'deck' | 'menu' | 'path' | 'keeps' | null>(null);
+  const [seenFound, setSeenFound] = useState<string | undefined>(saved?.found);
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeedState] = useState(getSpeed());
   const [error, setError] = useState<string | null>(null);
@@ -120,11 +122,14 @@ export function App() {
         }}
       />
     );
+  } else if (run.phase === 'keepsake') {
+    body = <KeepsakePick run={run} onPick={(id) => dispatch({ type: 'pickKeepsake', id })} />;
   } else if (run.phase === 'shop') {
     body = (
       <Shop
         run={run}
         onBuy={(i) => dispatch({ type: 'buy', index: i })}
+        onBuyKeep={() => dispatch({ type: 'buyKeepsake' })}
         onRemove={(i) => dispatch({ type: 'remove', deckIndex: i })}
         onAttune={(color) => dispatch({ type: 'attune', color })}
         onLeave={() => dispatch({ type: 'leaveShop' })}
@@ -133,7 +138,7 @@ export function App() {
   } else if (run.phase === 'path') {
     body = <ActMapScreen run={run} onMove={(id) => dispatch({ type: 'move', node: id })} />;
   } else if (run.phase === 'rest') {
-    body = <Rest run={run} onRest={() => dispatch({ type: 'rest' })} />;
+    body = <Rest run={run} onRest={() => dispatch({ type: 'rest' })} onKindle={(i) => dispatch({ type: 'kindle', deckIndex: i })} />;
   } else if (run.phase === 'event') {
     body = <Wayside run={run} onGold={() => dispatch({ type: 'event', choice: 'gold' })} onRemove={(i) => dispatch({ type: 'event', choice: 'remove', deckIndex: i })} />;
   }
@@ -157,6 +162,16 @@ export function App() {
               {run.phase === 'path' ? 'Map' : NODE_LABEL[run.nodes[run.nodeIndex] ?? 'fight']} {Math.max(1, run.nodeIndex + 1)}/{ACT_LENGTH}
             </span>
           </button>
+          {ctx.rules.progression?.keepsakes && (
+            <button className="tb-btn tb-keeps" onClick={() => setSheet('keeps')} aria-label="Keepsakes">
+              {(() => {
+                const vs = runKeepViews(run);
+                const last = vs[vs.length - 1];
+                return last ? <KeepGem v={last} size={18} /> : <span className="kp-dot" />;
+              })()}
+              <span>{runKeepViews(run).length}</span>
+            </button>
+          )}
           <button className="tb-btn" onClick={() => setSheet('deck')} aria-label="Deck">
             <DeckIcon size={18} />
             <span>{run.deck.length}</span>
@@ -169,6 +184,15 @@ export function App() {
       <main className="stage">{body}</main>
       {sheet === 'deck' && <DeckSheet run={run} onClose={() => setSheet(null)} />}
       {sheet === 'path' && <PathSheet run={run} onClose={() => setSheet(null)} />}
+      {sheet === 'keeps' && <KeepsakeSheet run={run} onClose={() => setSheet(null)} />}
+      {run.found && run.found !== seenFound && run.phase === 'path' && !ended && (
+        <Sheet title="Cache" subtitle="You found a keepsake." onClose={() => setSeenFound(run.found)}>
+          <KeepTile v={keepView(run.found)} />
+          <button className="btn play wide" onClick={() => setSeenFound(run.found)}>
+            Take it
+          </button>
+        </Sheet>
+      )}
       {sheet === 'menu' && (
         <Sheet title="Lamplighter" subtitle={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} onClose={() => setSheet(null)}>
           <div className="menu">
