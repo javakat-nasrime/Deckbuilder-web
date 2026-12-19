@@ -11,6 +11,8 @@
  *    below DREAD_FLOOR, no Hearth on the floor before the Hearth row, no Dread,
  *    Peddler or Hearth straight after another of the same kind, and a room's
  *    exits lead to rooms of different kinds where possible.
+ *  - Floors DREAD_FLOOR to MAP_FLOORS-2 (cache row aside) then get at least MIN_SHOPS
+ *    Peddler and MIN_ELITES Dreads, turning random fights or events into them.
  */
 import { type HasRng, int, shuffle, weighted } from './rng.js';
 import type { NodeType } from './run.js';
@@ -21,6 +23,8 @@ export const MAP_FLOORS = 14;
 const WALKS = 6;
 const CACHE_FLOOR = 7;
 const DREAD_FLOOR = 4;
+const MIN_SHOPS = 1;
+const MIN_ELITES = 2;
 
 const WEIGHTS: [NodeType, number][] = [
   ['fight', 48],
@@ -92,7 +96,30 @@ export function generateMap(rng: HasRng): ActMap {
     else if (n.floor === MAP_FLOORS - 1) n.type = 'rest';
     else n.type = rollRoom(rng, n, parents.get(n.id) ?? [], nodes);
   }
+  guarantee(rng, nodes, parents, 'shop', MIN_SHOPS);
+  guarantee(rng, nodes, parents, 'elite', MIN_ELITES);
   return { nodes, boss: boss.id };
+}
+
+/** Turn random fights or events into `type` until the map has at least `min` of it, keeping the no-repeat rule. */
+function guarantee(rng: HasRng, nodes: MapNode[], parents: Map<number, MapNode[]>, type: NodeType, min: number) {
+  const inBand = (n: MapNode) => n.floor >= DREAD_FLOOR && n.floor <= MAP_FLOORS - 2 && n.floor !== CACHE_FLOOR;
+  let have = nodes.filter((n) => n.type === type && inBand(n)).length;
+  while (have < min) {
+    const ok = nodes.filter(
+      (n) =>
+        (n.type === 'fight' || n.type === 'event') &&
+        inBand(n) &&
+        !(parents.get(n.id) ?? []).some((p) => p.type === type) &&
+        !n.next.some((t) => nodes[t]!.type === type),
+    );
+    if (ok.length === 0) return;
+    // Prefer rooms whose siblings are not already this type.
+    const varied = ok.filter((n) => !(parents.get(n.id) ?? []).some((p) => p.next.some((t) => t !== n.id && nodes[t]!.type === type)));
+    const pool = varied.length ? varied : ok;
+    pool[int(rng, 0, pool.length - 1)]!.type = type;
+    have++;
+  }
 }
 
 function crosses(edges: Set<number>[], from: number, to: number): boolean {

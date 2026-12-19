@@ -3,7 +3,7 @@ import { CONTENT } from '../src/content/index.js';
 import { computeAttunement, nextHighWater, shortfall } from '../src/engine/attunement.js';
 import { validateContent } from '../src/engine/content.js';
 import { DEFAULT_RULES, type Rules } from '../src/engine/rules.js';
-import { MAP_FLOORS } from '../src/engine/map.js';
+import { generateMap, MAP_FLOORS, type ActMap } from '../src/engine/map.js';
 import { attunementNow, mapChoices, rollOffers, runHours, startRun, stepRun } from '../src/engine/run.js';
 import { STRATEGIES } from '../src/sim/draftBot.js';
 import { playRun } from '../src/sim/runSim.js';
@@ -132,6 +132,59 @@ describe('run layer', () => {
       for (const n of nodes) if (seen.has(n.id)) for (const t of n.next) seen.add(t);
       expect(seen.size).toBe(nodes.length);
     }
+  });
+
+  it('keeps paths from crossing and fills the fixed rows', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const { nodes } = generateMap({ rng: deriveSeed(seed, 7) });
+      const real = nodes.filter((n) => n.type !== 'boss');
+      for (const a of real)
+        for (const b of real)
+          if (a.floor === b.floor && a.col < b.col)
+            for (const ta of a.next) for (const tb of b.next) expect(nodes[ta]!.col <= nodes[tb]!.col).toBe(true);
+      for (const n of real) {
+        if (n.floor === 7) expect(n.type).toBe('cache');
+        if (n.floor === MAP_FLOORS - 2) expect(n.type).not.toBe('rest');
+      }
+    }
+  });
+
+  it('mostly gives forks rooms of different kinds', () => {
+    let pairs = 0;
+    let same = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const { nodes } = generateMap({ rng: deriveSeed(seed, 7) });
+      for (const n of nodes) {
+        // Forks into the fixed cache and Hearth rows are always alike.
+        if (n.type === 'boss' || n.floor + 1 === 7 || n.floor + 1 >= MAP_FLOORS - 1) continue;
+        for (let i = 0; i < n.next.length; i++)
+          for (let j = i + 1; j < n.next.length; j++) {
+            pairs++;
+            if (nodes[n.next[i]!]!.type === nodes[n.next[j]!]!.type) same++;
+          }
+      }
+    }
+    expect(same / pairs).toBeLessThan(0.02);
+  });
+
+  it('puts at least one Peddler and two Dreads past the opening floors of every map', () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      const { nodes } = generateMap({ rng: deriveSeed(seed, 7) });
+      const band = nodes.filter((n) => n.floor >= 4 && n.floor <= MAP_FLOORS - 2);
+      expect(band.filter((n) => n.type === 'shop').length).toBeGreaterThanOrEqual(1);
+      expect(band.filter((n) => n.type === 'elite').length).toBeGreaterThanOrEqual(2);
+      for (const n of nodes)
+        if (['elite', 'shop', 'rest'].includes(n.type)) for (const t of n.next) expect(nodes[t]!.type).not.toBe(n.type);
+    }
+  });
+
+  it('seeds each act map from the run seed alone', () => {
+    const shape = (m: ActMap) => m.nodes.map((n) => [n.floor, n.col, n.type, n.next]);
+    const a = startRun(ctx, { seed: 42, starterId: 'noon_vigil' });
+    const b = startRun(ctx, { seed: 42, starterId: 'gloam_midnight' });
+    expect(shape(a.map)).toEqual(shape(b.map));
+    expect(shape(a.map)).toEqual(shape(generateMap({ rng: deriveSeed(42, 101) })));
+    expect(shape(generateMap({ rng: deriveSeed(42, 102) }))).not.toEqual(shape(a.map));
   });
 
   it('plays a full run to the end deterministically', () => {
