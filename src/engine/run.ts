@@ -327,7 +327,7 @@ function removeCard(run: RunState, ctx: Ctx, idx: number) {
 function finishCombat(run: RunState, ctx: Ctx) {
   const c = run.combat as CombatState;
   const agg = run.stats.combat;
-  for (const k of Object.keys(agg) as (keyof CombatStats)[]) agg[k] += c.stats[k];
+  for (const k of Object.keys(agg) as (keyof CombatStats)[]) agg[k] = (agg[k] ?? 0) + (c.stats[k] ?? 0);
   run.hp = Math.max(0, c.player.hp);
   const node = currentNode(run);
   run.combat = null;

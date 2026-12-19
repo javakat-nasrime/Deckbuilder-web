@@ -16,6 +16,7 @@
     "audit:values": "tsx src/sim/auditValues.ts",
     "sim:enemies": "tsx src/sim/enemyReport.ts",
     "sim:rewards": "tsx src/sim/rewardCheck.ts",
+    "sim:wheel": "tsx src/sim/wheelCheck.ts",
     "sim:colors": "tsx src/sim/colorLab.ts",
     "sim:colors:report": "tsx src/sim/colorReport.ts",
     "lab": "vite --host -c vite.lab.config.ts",

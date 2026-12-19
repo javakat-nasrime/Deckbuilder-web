@@ -19,6 +19,14 @@ export type AttunementFormula =
  * than being hard-coded, so a variant is one object away.
  */
 export interface Rules {
+  /**
+   * How cards are paid for.
+   * - 'gate' (live): Energy pays, Attunement gates.
+   * - 'wheel' (prototype): coloured crystals pay, no gate (see crystals.ts).
+   */
+  mana: 'gate' | 'wheel';
+  /** 'wheel': crystals each turn that pay any pip (the rest follow the deck's Hours). */
+  wheelWild: number;
   attunement: AttunementFormula;
   /** `share`: Attunement = round(shareScale * colorPips / max(deck, shareMinDeck)). */
   shareScale: number;
@@ -97,6 +105,8 @@ export interface Rules {
 }
 
 export const DEFAULT_RULES: Rules = {
+  mana: 'gate',
+  wheelWild: 0,
   attunement: 'weighted',
   shareScale: 25,
   shareMinDeck: 20,
@@ -124,6 +134,9 @@ export const DEFAULT_RULES: Rules = {
   playerMaxHp: 80,
   maxHandSize: 10,
 };
+
+/** Prototype: crystal mana (see crystals.ts) with one wild crystal per turn; rewards as live. */
+export const CRYSTAL_RULES: Rules = { ...DEFAULT_RULES, mana: 'wheel', wheelWild: 1 };
 
 export interface Ctx {
   content: Content;

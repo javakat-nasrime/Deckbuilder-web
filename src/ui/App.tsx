@@ -5,7 +5,7 @@ import { isMuted, setMuted, sfx } from './audio.js';
 import { getSpeed, setSpeed, SPEED_LABEL, SPEEDS } from './speed.js';
 import { CoinIcon, DeckIcon, HeartIcon, MenuIcon, SoundIcon } from './components/Icons.js';
 import { Sheet } from './components/Sheet.js';
-import { ACT_NAMES, applyRun, loadRun, newRun, NODE_LABEL, saveRun } from './game.js';
+import { ACT_NAMES, applyRun, loadRun, manaMode, newRun, NODE_LABEL, saveRun, setManaMode } from './game.js';
 import { Combat } from './screens/Combat.js';
 import { ActMapScreen } from './screens/ActMap.js';
 import { DeckSheet, EndScreen, PairSelect, PathSheet, Rest, Reward, Shop, Title, Wayside } from './screens/Screens.js';
@@ -196,6 +196,16 @@ export function App() {
                     }}
                   >
                     {SPEED_LABEL[sp]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="menu-row" role="radiogroup" aria-label="Mana (prototype)">
+              <span className="menu-label">Mana (prototype)</span>
+              <div className="seg">
+                {(['gate', 'wheel'] as const).map((m) => (
+                  <button key={m} role="radio" aria-checked={manaMode === m} className={`seg-btn ${manaMode === m ? 'on' : ''}`} onClick={() => manaMode !== m && setManaMode(m)}>
+                    {m === 'gate' ? 'Attunement' : 'Crystals'}
                   </button>
                 ))}
               </div>

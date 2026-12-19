@@ -10,6 +10,7 @@ import {
   aliveEnemies,
   canChannel,
   checkPlay,
+  costNow,
   incomingDamage,
   intentOf,
   isSteadfast,
@@ -270,7 +271,7 @@ export interface CombatProps {
   frozen?: boolean;
 }
 
-type Info = { kind: 'enemy'; uid: number } | { kind: 'status'; status: StatusId; n: number } | { kind: 'charge'; color: string } | { kind: 'pile'; which: 'draw' | 'discard' | 'faded' };
+type Info = { kind: 'enemy'; uid: number } | { kind: 'status'; status: StatusId; n: number } | { kind: 'charge'; color: string } | { kind: 'pile'; which: 'draw' | 'discard' | 'faded' } | { kind: 'crystals' };
 
 /** A card in flight between the hand, the field and the piles. */
 interface Ghost {
@@ -316,6 +317,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
   const [pileView, setPileView] = useState<{ draw: number; discard: number } | null>(null);
   /** While set, Energy shows this instead of `s.energy` (refill waits for your turn). */
   const [holdEnergy, setHoldEnergy] = useState<number | null>(null);
+  const [holdCrystals, setHoldCrystals] = useState<string[] | null>(null);
   const [shuffling, setShuffling] = useState(0);
   const [refill, setRefill] = useState(0);
   /** Cards flying in from the draw pile: uid -> delay in ms. */
@@ -490,7 +492,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
       sfx.deny();
       const el = handRef.current?.querySelector(`[data-uid="${uid}"] .card`);
       animate(el, SHAKE, { duration: 280 });
-      if (chk.reason === 'energy') animate(document.querySelector('.energy'), SHAKE, { duration: 300 });
+      if (chk.reason === 'energy') animate(document.querySelector('.energy, .crystal-row'), SHAKE, { duration: 300 });
       return;
     }
     const pay = riderPayment(s, ctx, c);
@@ -576,6 +578,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
     sfx.enemyTurn();
     await wait(620);
     setHoldEnergy(before.energy);
+    setHoldCrystals(before.crystals ?? null);
     let applied = false;
     const apply = () => {
       if (applied) return;
@@ -610,6 +613,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
       sfx.turn();
       await wait(380);
       setHoldEnergy(null);
+      setHoldCrystals(null);
       setRefill((k) => k + 1);
       sfx.refill();
       setPileView(null);
@@ -690,6 +694,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
   const targeting = !drag && !!selCard && isTargeted(selCard) && checkPlayLoose(s, selInst!) && !locked;
   const heroGlow = colorHex(colors[0]);
   const energy = holdEnergy ?? s.energy;
+  const crystals = holdCrystals ?? s.crystals;
   const drawN = pileView?.draw ?? s.drawPile.length;
   const discardN = pileView?.discard ?? s.discardPile.length;
   // Nothing left to play: the End turn button calls for attention.
@@ -765,12 +770,16 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
       </div>
 
       <div className="mana-row">
-        <div className={`energy ${energy === 0 ? 'empty' : ''} ${refill ? `refill-${refill % 2}` : ''}`}>
-          <span className="e-num" key={`e${energy}`}>
-            {energy}
-          </span>
-          <span className="e-max">/{s.maxEnergy}</span>
-        </div>
+        {crystals ? (
+          <CrystalRow crystals={crystals} max={s.maxEnergy} refill={refill} onTap={() => setInfo({ kind: 'crystals' })} />
+        ) : (
+          <div className={`energy ${energy === 0 ? 'empty' : ''} ${refill ? `refill-${refill % 2}` : ''}`}>
+            <span className="e-num" key={`e${energy}`}>
+              {energy}
+            </span>
+            <span className="e-max">/{s.maxEnergy}</span>
+          </div>
+        )}
         <div className="charges">
           {shownColors.map((c) => (
             <ChargeOrb key={c} color={c} n={s.charge[c] ?? 0} wisps={s.wisps.length} onTap={() => setInfo({ kind: 'charge', color: c })} />
@@ -867,6 +876,23 @@ function checkPlayLoose(s: CombatState, inst: CardInstance): boolean {
   const c = card(inst.defId);
   const t = isTargeted(c) ? aliveEnemies(s)[0]?.uid : undefined;
   return checkPlay(s, ctx, inst.uid, t).ok;
+}
+
+/** Crystal mana: one gem per crystal left, coloured by Hour; wild gems are amber. Spent slots stay as empty sockets. */
+function CrystalRow({ crystals, max, refill, onTap }: { crystals: string[]; max: number; refill: number; onTap: () => void }) {
+  const empty = Math.max(0, max - crystals.length);
+  return (
+    <button className={`crystal-row ${refill ? `refill-${refill % 2}` : ''}`} onClick={onTap} aria-label={`${crystals.length} crystals`}>
+      {crystals.map((h, i) => (
+        <span key={`${i}${h}`} className={`gem ${h === 'any' ? 'wild' : ''}`} style={{ ['--hc' as string]: h === 'any' ? '#f1e6cf' : colorHex(h) }}>
+          {h === 'any' ? <b aria-hidden>✦</b> : <HourGlyph hour={h} size={12} color="#0b0809" />}
+        </span>
+      ))}
+      {Array.from({ length: empty }, (_, i) => (
+        <span key={`x${i}`} className="gem spent" />
+      ))}
+    </button>
+  );
 }
 
 function ChargeOrb({ color, n, wisps, onTap }: { color: string; n: number; wisps: number; onTap: () => void }) {
@@ -976,7 +1002,7 @@ function Hand({
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <CardView c={c} att={s.attunement} energy={s.energy} riderReady={!!pay && pay.hp === 0} />
+            <CardView c={c} att={s.attunement} crystals={s.crystals} energy={s.energy} riderReady={!!pay && pay.hp === 0} />
           </div>
         );
       })}
@@ -1032,7 +1058,9 @@ function ActionBar({
   }
   const reason = !chk.ok
     ? chk.reason === 'energy'
-      ? `Needs ${c.cost} Energy`
+      ? s.crystals
+        ? `Needs ${costNow(s, c)} crystals`
+        : `Needs ${c.cost} Energy`
       : chk.reason === 'toll'
         ? 'Not enough HP'
         : null
@@ -1164,6 +1192,17 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
     return (
       <Sheet title={si?.name ?? info.status} onClose={onClose}>
         <p className="info-p">{si?.text(info.n)}</p>
+      </Sheet>
+    );
+  }
+  if (info.kind === 'crystals') {
+    return (
+      <Sheet title={`Crystals: ${s.crystals?.length ?? 0}`} subtitle="Prototype mana" onClose={onClose}>
+        <div className="info-block">
+          <p>You get {s.maxEnergy} crystals each turn. Their Hours follow your deck. One is wild.</p>
+          <p>A card's Hour pips must be paid with crystals of that Hour. The rest of its cost takes any crystal.</p>
+          <p>Missing an Hour? Pay that pip with 2 crystals of any Hour instead.</p>
+        </div>
       </Sheet>
     );
   }

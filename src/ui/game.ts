@@ -4,11 +4,39 @@
  */
 import { CONTENT } from '../content/index.js';
 import { getCard } from '../engine/content.js';
-import { DEFAULT_RULES, type Ctx } from '../engine/rules.js';
+import { CRYSTAL_RULES, DEFAULT_RULES, type Ctx } from '../engine/rules.js';
 import { startRun, stepRun, type RunAction, type RunState } from '../engine/run.js';
 import type { CardDef, ColorId, CombatState } from '../engine/types.js';
 
-export const ctx: Ctx = { content: CONTENT, rules: DEFAULT_RULES };
+/**
+ * Mana system: 'gate' (live) or 'wheel' (crystal prototype). Set from the menu
+ * or with ?mana=wheel / ?mana=gate in the URL; kept in localStorage. A fight
+ * already under way keeps the system it started with.
+ */
+export type ManaMode = 'gate' | 'wheel';
+const MANA_KEY = 'lamplighter.mana';
+function readMana(): ManaMode {
+  try {
+    const q = new URLSearchParams(location.search).get('mana');
+    if (q === 'wheel' || q === 'gate') localStorage.setItem(MANA_KEY, q);
+    return localStorage.getItem(MANA_KEY) === 'wheel' ? 'wheel' : 'gate';
+  } catch {
+    return 'gate';
+  }
+}
+export const manaMode: ManaMode = typeof window === 'undefined' ? 'gate' : readMana();
+export function setManaMode(m: ManaMode) {
+  try {
+    localStorage.setItem(MANA_KEY, m);
+    const u = new URL(location.href);
+    u.searchParams.delete('mana');
+    location.replace(u.toString());
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export const ctx: Ctx = { content: CONTENT, rules: manaMode === 'wheel' ? CRYSTAL_RULES : DEFAULT_RULES };
 
 export const card = (id: string): CardDef => getCard(CONTENT, id);
 
