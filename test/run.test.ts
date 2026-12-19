@@ -167,12 +167,21 @@ describe('run layer', () => {
     expect(same / pairs).toBeLessThan(0.02);
   });
 
-  it('puts at least one Peddler and two Dreads past the opening floors of every map', () => {
+  it('puts a Peddler, two Dreads and a Hearth past the opening floors of every map', () => {
     for (let seed = 1; seed <= 2000; seed++) {
       const { nodes } = generateMap({ rng: deriveSeed(seed, 7) });
       const band = nodes.filter((n) => n.floor >= 4 && n.floor <= MAP_FLOORS - 2);
       expect(band.filter((n) => n.type === 'shop').length).toBeGreaterThanOrEqual(1);
       expect(band.filter((n) => n.type === 'elite').length).toBeGreaterThanOrEqual(2);
+      expect(band.filter((n) => n.type === 'rest' && n.floor <= MAP_FLOORS - 3).length).toBeGreaterThanOrEqual(1);
+      // No route has more than 3 rooms of one kind in a row.
+      const runLen = new Map<number, number>();
+      for (const n of nodes) {
+        const ps = nodes.filter((p) => p.next.includes(n.id) && p.type === n.type);
+        const len = 1 + Math.max(0, ...ps.map((p) => runLen.get(p.id)!));
+        runLen.set(n.id, len);
+        expect(len).toBeLessThanOrEqual(3);
+      }
       for (const n of nodes)
         if (['elite', 'shop', 'rest'].includes(n.type)) for (const t of n.next) expect(nodes[t]!.type).not.toBe(n.type);
     }
