@@ -1,10 +1,11 @@
 /** Non-combat screens: title, pair choice, rewards, Peddler, Hearth, Wayside, end. */
 import { useState } from 'react';
-import { attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
+import { ACT_LENGTH, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
 import type { CardDef } from '../../engine/types.js';
 import { sfx } from '../audio.js';
 import { Backdrop, Lamplighter } from '../components/Backdrop.js';
 import { CardView } from '../components/Card.js';
+import { ActMapView, MapLegend } from './ActMap.js';
 import { CoinIcon, HeartIcon, HourGlyph } from '../components/Icons.js';
 import { Sheet } from '../components/Sheet.js';
 import { ACT_NAMES, card, colorHex, ctx, deckListing, NODE_LABEL, PAIR_NAMES } from '../game.js';
@@ -395,39 +396,11 @@ export function DeckSheet({
 }
 
 export function PathSheet({ run, onClose }: { run: RunState; onClose: () => void }) {
-  // Middle nodes ahead are chosen through doors, so show them as counts, not an order.
-  const lastMiddle = run.nodes.length - 3;
-  const choosing = run.phase === 'path';
-  const here = choosing ? run.nodeIndex - 1 : run.nodeIndex;
-  const fixedAhead = run.nodes.map((n, i) => ({ n, i })).filter(({ i }) => i > here && (i < 3 || i > lastMiddle));
-  const left = new Map<string, number>();
-  run.nodes.forEach((n, i) => {
-    if (i > here && i >= 3 && i <= lastMiddle) left.set(n, (left.get(n) ?? 0) + 1);
-  });
-  const row = (n: string, i: number) => (
-    <div key={i} className={`path-node ${n} ${i < here ? 'done' : i === here ? 'here' : ''}`}>
-      <span className="pn-dot" />
-      <span className="pn-label">{NODE_LABEL[n]}</span>
-    </div>
-  );
   return (
     <Sheet title={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} onClose={onClose}>
-      <div className="path">
-        {run.nodes.slice(0, here + 1).map((n, i) => row(n, i))}
-        {fixedAhead.filter(({ i }) => i < 3).map(({ n, i }) => row(n, i))}
-        {left.size > 0 && (
-          <div className="path-left">
-            <span className="pn-label">Behind the doors</span>
-            <span className="pl-counts">
-              {[...left.entries()].map(([n, k]) => (
-                <span key={n} className={`chip pl-${n}`}>
-                  {NODE_LABEL[n]} ×{k}
-                </span>
-              ))}
-            </span>
-          </div>
-        )}
-        {fixedAhead.filter(({ i }) => i > lastMiddle).map(({ n, i }) => row(n, i))}
+      <div className="map-sheet">
+        <ActMapView run={run} />
+        <MapLegend />
       </div>
     </Sheet>
   );
@@ -446,7 +419,7 @@ export function EndScreen({ run, onNew }: { run: RunState; onNew: () => void }) 
         <p className="flavor">
           {won
             ? 'The five lights catch. The long night ends.'
-            : `Fell in Act ${run.act}: ${ACT_NAMES[run.act - 1]}, step ${run.nodeIndex + 1}/${run.nodes.length}.`}
+            : `Fell in Act ${run.act}: ${ACT_NAMES[run.act - 1]}, step ${run.nodeIndex + 1}/${ACT_LENGTH}.`}
         </p>
         <div className="stats">
           <div>

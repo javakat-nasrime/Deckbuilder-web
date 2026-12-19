@@ -8,7 +8,7 @@
 import { shortfall } from '../engine/attunement.js';
 import { getCard } from '../engine/content.js';
 import type { Ctx } from '../engine/rules.js';
-import { attunementNow, removePrice, type RunAction, type RunState } from '../engine/run.js';
+import { attunementNow, mapChoices, removePrice, type RunAction, type RunState } from '../engine/run.js';
 import { CARD_VALUES } from './cardValues.js';
 
 export interface Strategy {
@@ -100,8 +100,7 @@ export function chooseRunAction(run: RunState, ctx: Ctx, strat: Strategy): RunAc
     case 'rest':
       return { type: 'rest' };
     case 'path':
-      // Door 0 keeps the act's planned order, so sim results match the linear layout.
-      return { type: 'door', index: 0 };
+      return { type: 'move', node: chooseRoom(run) };
     case 'event': {
       if (strat.eventRemoves && run.deck.length > 8) {
         const idx = removalTarget(run, ctx);
@@ -112,4 +111,43 @@ export function chooseRunAction(run: RunState, ctx: Ctx, strat: Strategy): RunAc
     default:
       throw new Error(`no run decision in phase ${run.phase}`);
   }
+}
+
+/**
+ * Route policy: a simple, deterministic read of the run state. Heal when hurt,
+ * shop when rich, take Dreads only when healthy, otherwise prefer fights for cards.
+ * Looks one floor ahead so a branch leading to a Hearth counts when hurt.
+ */
+export function chooseRoom(run: RunState): number {
+  const hpPct = run.hp / run.maxHp;
+  const score = (t: string): number => {
+    switch (t) {
+      case 'rest':
+        return hpPct < 0.55 ? 4 : hpPct < 0.8 ? 1.2 : 0.3;
+      case 'shop':
+        return run.gold >= 150 ? 2.6 : run.gold >= 90 ? 1.1 : 0.2;
+      case 'elite':
+        return hpPct > 0.75 ? 2.2 : hpPct > 0.55 ? 0.6 : -2;
+      case 'event':
+        return 1.2;
+      case 'cache':
+        return 1.5;
+      case 'boss':
+        return 0;
+      default:
+        return hpPct < 0.35 ? 0.4 : 1.6;
+    }
+  };
+  let best = -1;
+  let bestV = -Infinity;
+  for (const id of mapChoices(run)) {
+    const n = run.map.nodes[id]!;
+    const ahead = n.next.map((x) => score(run.map.nodes[x]!.type));
+    const v = score(n.type) + 0.4 * (ahead.length ? Math.max(...ahead) : 0);
+    if (v > bestV) {
+      bestV = v;
+      best = id;
+    }
+  }
+  return best;
 }

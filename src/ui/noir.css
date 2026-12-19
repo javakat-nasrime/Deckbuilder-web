@@ -860,132 +860,144 @@ h4 {
   box-shadow: 0 0 0 1.5px var(--sec-edge);
 }
 
-/* ---------------------------------------------------------------- doors (path choice) */
-.doors-screen {
-  position: relative;
-}
-.doors-content {
-  position: relative;
-  z-index: 1;
-  height: 100%;
+/* ---------------------------------------------------------------- act map */
+.map-screen {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 16px 12px 24px;
-  text-align: center;
+  background: var(--bg);
+  min-height: 0;
 }
-.doors-content h2 {
-  font-size: 26px;
+.map-head {
+  flex: none;
+  text-align: center;
+  padding: 10px 12px 8px;
+  background: #000;
+  border-bottom: 2px solid var(--line);
+}
+.map-head h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
   text-transform: uppercase;
   color: #fff;
-  text-shadow: 3px 3px 0 #000;
-  margin: 0 0 8px;
 }
-.doors {
+.actmap-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  gap: 12px;
-  width: 100%;
+  align-items: flex-start;
+  /* faint chart grid, neutral so it never competes with rooms */
+  background:
+    repeating-linear-gradient(0deg, transparent 0 65px, #15111b 65px 66px),
+    #0b0809;
+  -webkit-overflow-scrolling: touch;
 }
-.door {
-  flex: 1 1 0;
-  max-width: 132px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-  animation: door-in 0.35s ease-out both;
-  animation-delay: calc(var(--i) * 0.08s);
-}
-.doors.n2 .door {
-  max-width: 150px;
-}
-@keyframes door-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-.door-frame {
-  width: 100%;
-  aspect-ratio: 3 / 5;
-  max-height: 42dvh;
-  padding: 7px;
-  background: #000;
-  border-radius: 50% 50% 0 0 / 28% 28% 0 0;
-  overflow: hidden;
-  background: var(--dc);
-  box-shadow: 0 0 0 3px #000, 6px 6px 0 #000;
-  position: relative;
-}
-/* Rim of the door: a coloured outline drawn by a second clipped layer. */
-
-.door-arch {
-  position: absolute;
-  inset: 4px;
-  display: grid;
-  place-items: center;
-  background: #0b0809;
-  border-radius: 50% 50% 0 0 / 28% 28% 0 0;
-  overflow: hidden;
-}
-.door-arch::after {
-  /* light spilling from under the door */
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  background: var(--dc);
-  opacity: 0.85;
-}
-.door-arch svg {
-  width: 62%;
+.actmap {
+  flex: none;
+  display: block;
+  max-width: 100%;
   height: auto;
 }
-.door:active .door-frame {
-  transform: translateY(2px) scale(0.98);
+.actmap .edge {
+  stroke: #5a5068;
+  stroke-width: 2.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
 }
-.door:focus-visible .door-frame {
-  background: #fff;
+.actmap .edge.walked {
+  stroke: var(--amber);
+  stroke-width: 4;
+  stroke-dasharray: none;
 }
-.door-name {
-  font-family: var(--serif);
-  font-weight: 900;
-  font-size: 15px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dc);
-  text-shadow: 2px 2px 0 #000;
+.actmap .edge.open {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 6 6;
+  animation: march 0.8s linear infinite;
 }
-.door-text {
-  font-family: var(--body);
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--text);
-  min-height: 2.5em;
+@keyframes march {
+  to {
+    stroke-dashoffset: -12;
+  }
 }
-.path-left {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0 8px 22px;
-  border-left: 2px dashed #4a4058;
-  margin-left: 6px;
+.room .disc {
+  fill: #000;
+  stroke: var(--rc);
+  stroke-width: 2.5;
 }
-.pl-counts {
+.room.past {
+  opacity: 0.35;
+}
+.room.visited .disc {
+  fill: #2a1f0a;
+  stroke: var(--amber);
+  stroke-width: 3.5;
+}
+.room.here .disc {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.room.can {
+  cursor: pointer;
+}
+.room .hit {
+  fill: transparent;
+}
+.room .pulse {
+  fill: none;
+  stroke: var(--rc);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: room-pulse 1.2s ease-out infinite;
+}
+@keyframes room-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.room.can .disc {
+  stroke-width: 3.5;
+  fill: #15111b;
+}
+.room.can:active .disc {
+  fill: var(--rc);
+}
+.room-boss .disc {
+  stroke-width: 4;
+  fill: #1a0508;
+}
+.map-legend {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 8px 10px calc(8px + var(--safe-bottom, 0px));
+  background: #000;
+  border-top: 2px solid var(--line);
+}
+.ml-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text);
+}
+.map-sheet {
+  display: flex;
+  flex-direction: column;
+  height: min(70dvh, 620px);
+}
+.map-sheet .actmap-scroll {
+  border: 1px solid var(--line);
 }

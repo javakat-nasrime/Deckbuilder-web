@@ -3,7 +3,8 @@ import { CONTENT } from '../src/content/index.js';
 import { computeAttunement, nextHighWater, shortfall } from '../src/engine/attunement.js';
 import { validateContent } from '../src/engine/content.js';
 import { DEFAULT_RULES, type Rules } from '../src/engine/rules.js';
-import { attunementNow, rollOffers, runHours, startRun, stepRun } from '../src/engine/run.js';
+import { MAP_FLOORS } from '../src/engine/map.js';
+import { attunementNow, mapChoices, rollOffers, runHours, startRun, stepRun } from '../src/engine/run.js';
 import { STRATEGIES } from '../src/sim/draftBot.js';
 import { playRun } from '../src/sim/runSim.js';
 import { deriveSeed, next } from '../src/engine/rng.js';
@@ -91,38 +92,46 @@ describe('run layer', () => {
     }
   });
 
-  it('starts a run in the first combat with the starter deck', () => {
+  it('starts a run on the act map, choosing a first-floor fight', () => {
     const run = startRun(ctx, { seed: 9, starterId: 'gloam_midnight' });
-    expect(run.phase).toBe('combat');
+    expect(run.phase).toBe('path');
     expect(run.deck).toHaveLength(10);
-    expect(run.nodes).toHaveLength(15);
-    expect(run.nodes[14]).toBe('boss');
+    const firsts = mapChoices(run);
+    expect(firsts.length).toBeGreaterThanOrEqual(2);
+    for (const id of firsts) expect(run.map.nodes[id]!.type).toBe('fight');
+    stepRun(run, ctx, { type: 'move', node: firsts[0]! });
+    expect(run.phase).toBe('combat');
+    expect(run.nodeIndex).toBe(0);
   });
 
-  it('rejects actions in the wrong phase', () => {
+  it('rejects actions in the wrong phase and unreachable rooms', () => {
     const run = startRun(ctx, { seed: 9, starterId: 'gloam_midnight' });
     expect(() => stepRun(run, ctx, { type: 'rest' })).toThrow();
+    const far = run.map.nodes.find((n) => n.floor === 3)!;
+    expect(() => stepRun(run, ctx, { type: 'move', node: far.id })).toThrow();
   });
 
-  it('offers doors in the middle of an act and keeps the act node set', () => {
-    const run = startRun(ctx, { seed: 9, starterId: 'gloam_midnight' });
-    run.nodeIndex = 2;
-    const before = [...run.nodes].sort();
-    run.combat = null;
-    run.phase = 'reward';
-    run.rewardCards = [];
-    stepRun(run, ctx, { type: 'pickCard', cardId: null });
-    expect(run.phase).toBe('path');
-    const doors = run.doors!;
-    expect(doors[0]).toBe(3);
-    expect(doors.length).toBeGreaterThan(1);
-    const types = doors.map((d) => run.nodes[d]);
-    expect(new Set(types).size).toBe(types.length);
-    const pickType = run.nodes[doors[doors.length - 1]!];
-    stepRun(run, ctx, { type: 'door', index: doors.length - 1 });
-    expect(run.nodes[3]).toBe(pickType);
-    expect([...run.nodes].sort()).toEqual(before);
-    expect(run.phase).not.toBe('path');
+  it('builds maps that obey the layout rules', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const run = startRun(ctx, { seed, starterId: 'gloam_midnight' });
+      const { nodes, boss } = run.map;
+      const byId = (id: number) => nodes[id]!;
+      expect(byId(boss).type).toBe('boss');
+      for (const n of nodes) {
+        if (n.type === 'boss') continue;
+        expect(n.next.length).toBeGreaterThan(0);
+        for (const t of n.next) expect(byId(t).floor).toBe(n.floor + 1);
+        if (n.floor === 0) expect(n.type).toBe('fight');
+        if (n.floor === MAP_FLOORS - 1) expect(n.type).toBe('rest');
+        if (n.floor < 4) expect(['elite', 'rest']).not.toContain(n.type);
+        if (['elite', 'shop', 'rest'].includes(n.type) && n.floor < MAP_FLOORS - 2)
+          for (const t of n.next) expect(byId(t).type === n.type && n.floor !== MAP_FLOORS - 2).toBe(false);
+      }
+      // every room is reachable from floor 0
+      const seen = new Set(nodes.filter((n) => n.floor === 0).map((n) => n.id));
+      for (const n of nodes) if (seen.has(n.id)) for (const t of n.next) seen.add(t);
+      expect(seen.size).toBe(nodes.length);
+    }
   });
 
   it('plays a full run to the end deterministically', () => {
