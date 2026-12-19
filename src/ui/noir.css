@@ -859,3 +859,133 @@ h4 {
   font-size: 13px;
   box-shadow: 0 0 0 1.5px var(--sec-edge);
 }
+
+/* ---------------------------------------------------------------- doors (path choice) */
+.doors-screen {
+  position: relative;
+}
+.doors-content {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 12px 24px;
+  text-align: center;
+}
+.doors-content h2 {
+  font-size: 26px;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 3px 3px 0 #000;
+  margin: 0 0 8px;
+}
+.doors {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+.door {
+  flex: 1 1 0;
+  max-width: 132px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  animation: door-in 0.35s ease-out both;
+  animation-delay: calc(var(--i) * 0.08s);
+}
+.doors.n2 .door {
+  max-width: 150px;
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.door-frame {
+  width: 100%;
+  aspect-ratio: 3 / 5;
+  max-height: 42dvh;
+  padding: 7px;
+  background: #000;
+  border-radius: 50% 50% 0 0 / 28% 28% 0 0;
+  overflow: hidden;
+  background: var(--dc);
+  box-shadow: 0 0 0 3px #000, 6px 6px 0 #000;
+  position: relative;
+}
+/* Rim of the door: a coloured outline drawn by a second clipped layer. */
+
+.door-arch {
+  position: absolute;
+  inset: 4px;
+  display: grid;
+  place-items: center;
+  background: #0b0809;
+  border-radius: 50% 50% 0 0 / 28% 28% 0 0;
+  overflow: hidden;
+}
+.door-arch::after {
+  /* light spilling from under the door */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--dc);
+  opacity: 0.85;
+}
+.door-arch svg {
+  width: 62%;
+  height: auto;
+}
+.door:active .door-frame {
+  transform: translateY(2px) scale(0.98);
+}
+.door:focus-visible .door-frame {
+  background: #fff;
+}
+.door-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dc);
+  text-shadow: 2px 2px 0 #000;
+}
+.door-text {
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--text);
+  min-height: 2.5em;
+}
+.path-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0 8px 22px;
+  border-left: 2px dashed #4a4058;
+  margin-left: 6px;
+}
+.pl-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

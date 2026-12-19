@@ -20,7 +20,7 @@ export interface ShopOffer {
   sold: boolean;
 }
 
-export type RunPhase = 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'won' | 'lost';
+export type RunPhase = 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'path' | 'won' | 'lost';
 
 export interface RunStats {
   combatsWon: number;
@@ -41,6 +41,11 @@ export interface RunState {
   /** Index into `nodes` of the current node. */
   nodeIndex: number;
   nodes: NodeType[];
+  /**
+   * In the 'path' phase: positions in `nodes` the player can go to next, one per
+   * door. Door 0 is always `nodeIndex` itself. Absent in saves from older builds.
+   */
+  doors?: number[];
   phase: RunPhase;
   hp: number;
   maxHp: number;
@@ -65,6 +70,7 @@ export type RunAction =
   | { type: 'remove'; deckIndex: number }
   | { type: 'leaveShop' }
   | { type: 'rest' }
+  | { type: 'door'; index: number }
   | { type: 'event'; choice: 'gold' } | { type: 'event'; choice: 'remove'; deckIndex: number };
 
 // Tunables for the run economy. Kept here, not in Rules, until the simulator
@@ -238,6 +244,16 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
     case 'leaveShop':
       if (run.phase !== 'shop') throw new Error('not in a shop');
       return advance(run, ctx);
+    case 'door': {
+      if (run.phase !== 'path' || !run.doors) throw new Error('no doors to choose');
+      const pos = run.doors[action.index];
+      if (pos === undefined) throw new Error(`no door ${action.index}`);
+      // Choosing a later node swaps it forward, so the act keeps the same set of nodes.
+      const i = run.nodeIndex;
+      [run.nodes[i], run.nodes[pos]] = [run.nodes[pos] as NodeType, run.nodes[i] as NodeType];
+      run.doors = [];
+      return enterNode(run, ctx);
+    }
     case 'rest':
       if (run.phase !== 'rest') throw new Error('not at a rest site');
       run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * ECONOMY.restHealPct));
@@ -306,7 +322,35 @@ function afterReward(run: RunState, ctx: Ctx) {
 function advance(run: RunState, ctx: Ctx) {
   run.nodeIndex++;
   if (run.nodeIndex >= run.nodes.length) throw new Error('ran off the end of the act');
+  const doors = doorsAt(run);
+  if (doors.length > 1) {
+    run.doors = doors;
+    run.phase = 'path';
+    return;
+  }
   enterNode(run, ctx);
+}
+
+/** First and last index of the shuffled middle of an act, where the player picks doors. */
+export const DOOR_SPAN = { first: 3, fromEnd: 2, max: 3 } as const;
+
+/**
+ * Doors before the current node: the planned node plus up to two later middle
+ * nodes of other types, nearest first. One type left means no choice.
+ */
+export function doorsAt(run: RunState): number[] {
+  const i = run.nodeIndex;
+  const last = run.nodes.length - 1 - DOOR_SPAN.fromEnd;
+  if (i < DOOR_SPAN.first || i > last) return [];
+  const out: number[] = [i];
+  const seen = new Set<NodeType>([run.nodes[i] as NodeType]);
+  for (let j = i + 1; j <= last && out.length < DOOR_SPAN.max; j++) {
+    const t = run.nodes[j] as NodeType;
+    if (seen.has(t)) continue;
+    seen.add(t);
+    out.push(j);
+  }
+  return out;
 }
 
 /** Cards that can appear as rewards or in shops. */

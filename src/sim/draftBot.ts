@@ -99,6 +99,9 @@ export function chooseRunAction(run: RunState, ctx: Ctx, strat: Strategy): RunAc
     }
     case 'rest':
       return { type: 'rest' };
+    case 'path':
+      // Door 0 keeps the act's planned order, so sim results match the linear layout.
+      return { type: 'door', index: 0 };
     case 'event': {
       if (strat.eventRemoves && run.deck.length > 8) {
         const idx = removalTarget(run, ctx);
