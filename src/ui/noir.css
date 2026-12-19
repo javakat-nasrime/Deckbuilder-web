@@ -1001,3 +1001,15 @@ h4 {
 .map-sheet .actmap-scroll {
   border: 1px solid var(--line);
 }
+.give svg {
+  width: 11cqw;
+  height: 11cqw;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
