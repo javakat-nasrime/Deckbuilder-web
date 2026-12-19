@@ -8,7 +8,7 @@ export const COLORS: ColorDef[] = [
   {
     id: 'dawn',
     name: 'Dawn',
-    fantasy: 'First light, birdsong, seedlings, a choir of small lights.',
+    fantasy: 'Birdsong, seedlings and a choir of small lights.',
     owns: ['Wisp', 'Grow', 'healing'],
     hex: '#EE7FA8',
     quirk: 'chargePerWisp',
@@ -16,7 +16,7 @@ export const COLORS: ColorDef[] = [
   {
     id: 'noon',
     name: 'Noon',
-    fantasy: 'Sun-blades and duelists; strike while the light lasts.',
+    fantasy: 'Sun-blades and duelists. Strike while it lasts.',
     owns: ['Streak', 'Exposed'],
     hex: '#F5C451',
     quirk: 'chargeToDamage',
@@ -24,7 +24,7 @@ export const COLORS: ColorDef[] = [
   {
     id: 'gloam',
     name: 'Gloam',
-    fantasy: 'The red last light of evening; bargains and endings.',
+    fantasy: 'The last red light. Bargains and endings.',
     owns: ['Toll', 'Fade', 'Wither'],
     hex: '#D9553B',
     quirk: 'hpForCharge',
@@ -32,7 +32,7 @@ export const COLORS: ColorDef[] = [
   {
     id: 'midnight',
     name: 'Midnight',
-    fantasy: 'Astronomers and dreamers; the moon that knows what comes next.',
+    fantasy: 'Astronomers and dreamers. The moon sees what comes.',
     owns: ['Foresee', 'Hold', 'Stall'],
     hex: '#7B7CF0',
     quirk: 'chargePersists',
@@ -40,7 +40,7 @@ export const COLORS: ColorDef[] = [
   {
     id: 'vigil',
     name: 'Vigil',
-    fantasy: 'The night watch before dawn, holding the gate until morning.',
+    fantasy: 'The night watch, holding the gate till morning.',
     owns: ['Ward', 'Riposte'],
     hex: '#3CC2B0',
     quirk: 'chargeToBlock',

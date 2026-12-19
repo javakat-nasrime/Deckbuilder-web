@@ -85,7 +85,7 @@ export function App() {
         <Combat s={ended} act={run.act} colors={run.colors} onAction={() => {}} frozen />
         <div className={`result-overlay ${ended.phase}`}>
           <div className="result-card">
-            <h2>{ended.phase === 'won' ? 'The light holds' : 'Darkness'}</h2>
+            <h2>{ended.phase === 'won' ? 'Victory' : 'Defeat'}</h2>
             <button className="btn play wide" onClick={() => setEnded(null)}>
               Continue
             </button>
@@ -176,7 +176,7 @@ export function App() {
               <SoundIcon size={16} on={!muted} /> Sound {muted ? 'off' : 'on'}
             </button>
             <button className="btn wide" onClick={() => (setSheet(null), setScreen('title'))}>
-              Save and quit to title
+              Save & quit
             </button>
             <button
               className="btn wide danger"
@@ -188,10 +188,10 @@ export function App() {
                 }
               }}
             >
-              Abandon this climb
+              Abandon climb
             </button>
             <p className="fineprint">
-              Prototype build. Cards, enemies and numbers are first drafts. Art, sound and code are original; fonts are Fraunces and Inter (SIL Open Font License).
+              Prototype. Numbers are placeholders. Original art, sound and code. Fonts: Fraunces, Inter (SIL OFL).
             </p>
           </div>
         </Sheet>
@@ -212,7 +212,7 @@ function confirmAbandon(): boolean {
   if (now - abandonArmed < 3000) return true;
   abandonArmed = now;
   const el = document.querySelector('.btn.danger');
-  if (el) el.textContent = 'Tap again to abandon';
+  if (el) el.textContent = 'Tap again to confirm';
   return false;
 }
 

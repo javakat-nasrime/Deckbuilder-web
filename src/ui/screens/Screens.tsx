@@ -39,7 +39,7 @@ export function Title({ hasSave, onContinue, onNew }: { hasSave: boolean; onCont
             New climb
           </button>
         </div>
-        <p className="fineprint">Prototype · progress saves after every step</p>
+        <p className="fineprint">Prototype · Autosaves</p>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
           <div className="pair-sig-text">
             <div className="eyebrow">Your pair</div>
             <h3>{PAIR_NAMES[starterId]}</h3>
-            <p>Starts with 5 attacks, 4 Blocks and their signature card.</p>
+            <p>Starting deck: 5 attacks, 4 Blocks, 1 signature card.</p>
           </div>
           <div className="pair-sig-card">
             <CardView c={sig} />
@@ -119,7 +119,7 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
       )}
       <div className="screen-foot">
         <button className="btn play wide" disabled={!starterId} onClick={() => starterId && onStart(starterId)}>
-          Begin the climb
+          Start climb
         </button>
       </div>
     </div>
@@ -153,13 +153,13 @@ export function Reward({ run, gold, onPick }: { run: RunState; gold: number; onP
     <div className="screen reward-screen">
       <Backdrop act={run.act} />
       <div className="reward-content">
-        <h2 className="victory">Victory</h2>
+        <h2 className="victory">Rewards</h2>
         {gold > 0 && (
           <div className="gold-gain">
             <CoinIcon size={18} /> +{gold}
           </div>
         )}
-        <p className="hint">Add a card to your deck</p>
+        <p className="hint">Choose a card</p>
         <div className="reward-cards">
           {run.rewardCards.map((id, i) => (
             <button key={id} className="reward-card" style={{ ['--i' as string]: i }} onClick={() => (sfx.tap(), setFocus(id))}>
@@ -219,7 +219,7 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
       <Backdrop act={run.act} />
       <div className="shop-content">
         <h2>The Peddler</h2>
-        <p className="flavor">“Lights for sale. Some burn colors you can't hold yet. That's the gamble.”</p>
+        <p className="flavor">“Lights for sale. Some you can't hold yet.”</p>
         <div className="shop-grid">
           {run.shop.map((s, i) => (
             <button key={i} className={`shop-item ${s.sold ? 'sold' : ''} ${s.price > run.gold ? 'pricey' : ''}`} disabled={s.sold} onClick={() => (sfx.tap(), setFocus(i))}>
@@ -239,11 +239,11 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
         </div>
         <div className="shop-actions">
           <button className="btn" disabled={price > run.gold} onClick={() => setRemoving(true)}>
-            Burn a card <CoinIcon size={13} />
+            Remove a card <CoinIcon size={13} />
             {price}
           </button>
           <button className="btn play" onClick={onLeave}>
-            Move on
+            Leave
           </button>
         </div>
       </div>
@@ -270,8 +270,8 @@ export function Shop({ run, onBuy, onRemove, onLeave }: { run: RunState; onBuy: 
       {removing && (
         <DeckSheet
           run={run}
-          title="Burn a card"
-          subtitle={`Removes it from your deck for ${price} gold.`}
+          title="Remove a card"
+          subtitle={`Costs ${price} gold.`}
           onClose={() => setRemoving(false)}
           onPick={(idx) => {
             sfx.coin();
@@ -307,7 +307,7 @@ export function Rest({ run, onRest }: { run: RunState; onRest: () => void }) {
           </svg>
         </div>
         <h2>The Hearth</h2>
-        <p className="flavor">A banked fire someone kept alive. Sit, and let the lantern rest.</p>
+        <p className="flavor">Someone kept this fire alive.</p>
         <button
           className="btn play wide"
           onClick={() => {
@@ -333,8 +333,7 @@ export function Wayside({ run, onGold, onRemove }: { run: RunState; onGold: () =
         <div className="eyebrow">Wayside</div>
         <h2>The Ash Shrine</h2>
         <p className="flavor">
-          A roadside shrine, cold for years. A bowl of old coins sits on the altar, and the offering slot still smells of smoke. Leave something to burn, or take what
-          was left.
+          A cold roadside shrine. Old coins fill the bowl. The offering slot still smells of smoke.
         </p>
         <button
           className="btn wide"
@@ -343,17 +342,16 @@ export function Wayside({ run, onGold, onRemove }: { run: RunState; onGold: () =
             onGold();
           }}
         >
-          <CoinIcon size={14} /> Take the coins (+{ECONOMY.eventGold})
+          <CoinIcon size={14} /> Take: gain {ECONOMY.eventGold} gold
         </button>
         <button className="btn wide" onClick={() => setRemoving(true)}>
-          Burn a card in the slot
+          Offer: remove a card
         </button>
       </div>
       {removing && (
         <DeckSheet
           run={run}
-          title="Burn a card"
-          subtitle="It leaves your deck for good."
+          title="Remove a card"
           onClose={() => setRemoving(false)}
           onPick={(idx) => {
             sfx.heal();
@@ -369,7 +367,7 @@ export function Wayside({ run, onGold, onRemove }: { run: RunState; onGold: () =
 
 export function DeckSheet({
   run,
-  title = 'Your deck',
+  title = 'Deck',
   subtitle,
   onClose,
   onPick,
@@ -398,7 +396,7 @@ export function DeckSheet({
 
 export function PathSheet({ run, onClose }: { run: RunState; onClose: () => void }) {
   return (
-    <Sheet title={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} subtitle="The path ahead. A branching map comes later." onClose={onClose}>
+    <Sheet title={`Act ${run.act}: ${ACT_NAMES[run.act - 1]}`} onClose={onClose}>
       <div className="path">
         {run.nodes.map((n, i) => (
           <div key={i} className={`path-node ${n} ${i < run.nodeIndex ? 'done' : i === run.nodeIndex ? 'here' : ''}`}>
@@ -423,21 +421,21 @@ export function EndScreen({ run, onNew }: { run: RunState; onNew: () => void }) 
         <h2 className={won ? 'victory' : 'defeat'}>{won ? 'The sun rises' : 'The lantern goes out'}</h2>
         <p className="flavor">
           {won
-            ? 'At the top of the Gnomon the five lights catch, and the long night ends.'
-            : `You fell in ${ACT_NAMES[run.act - 1]}, act ${run.act}, at step ${run.nodeIndex + 1} of ${run.nodes.length}.`}
+            ? 'The five lights catch. The long night ends.'
+            : `Fell in Act ${run.act}: ${ACT_NAMES[run.act - 1]}, step ${run.nodeIndex + 1}/${run.nodes.length}.`}
         </p>
         <div className="stats">
           <div>
             <b>{st.combatsWon}</b> fights won
           </div>
           <div>
-            <b>{st.elitesWon}</b> Dreads
+            <b>{st.elitesWon}</b> Dreads slain
           </div>
           <div>
-            <b>{st.bossesWon}</b> bosses
+            <b>{st.bossesWon}</b> bosses slain
           </div>
           <div>
-            <b>{run.deck.length}</b> cards
+            <b>{run.deck.length}</b> cards in deck
           </div>
           <div>
             <b>{st.combat.cardsPlayed}</b> cards played

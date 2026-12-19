@@ -145,16 +145,17 @@ function IntentBubble({ it }: { it: IntentSummary }) {
 }
 
 function describeIntent(it: IntentSummary, steadfastStall: boolean): string[] {
-  if (it.skipped) return ['Stalled: it skips this action.'];
+  if (it.skipped) return ['Stalled. Skips this action.'];
   const out: string[] = [];
   if (it.hits > 0) {
-    const who = it.area ? 'you and every Wisp' : 'you';
-    out.push(`Attacks ${who} for ${it.damage}${it.hits > 1 ? `, ${it.hits} times` : ''}${it.pierce ? ', ignoring Block (Pierce)' : ''}.`);
+    const who = it.area ? 'you and all Wisps' : 'you';
+    out.push(`Attacks ${who} for ${it.damage}${it.hits > 1 ? `×${it.hits}` : ''}.`);
+    if (it.pierce) out.push('Pierce: ignores Block.');
   }
   if (it.block > 0) out.push(`Gains ${it.block} Block.`);
-  if (it.buffs.length) out.push(`Gains ${it.buffs.map((b) => STATUS_INFO[b]?.name ?? b).join(', ')}.`);
-  if (it.debuffs.length) out.push(`Applies ${it.debuffs.map((b) => STATUS_INFO[b]?.name ?? b).join(', ')} to you.`);
-  if (steadfastStall) out.push('Stalled, but Steadfast: this action deals half damage.');
+  if (it.buffs.length) out.push(`Gains ${it.buffs.map((b) => STATUS_INFO[b]?.name ?? b).join(' and ')}.`);
+  if (it.debuffs.length) out.push(`Applies ${it.debuffs.map((b) => STATUS_INFO[b]?.name ?? b).join(' and ')} to you.`);
+  if (steadfastStall) out.push('Stalled, but Steadfast: deals half damage.');
   return out;
 }
 
@@ -337,7 +338,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
       await wait(380);
       setWispStrike(false);
     }
-    setBanner('Night moves');
+    setBanner('Enemy turn');
     sfx.enemyTurn();
     await wait(450);
     for (const e of aliveEnemies(s)) {
@@ -675,7 +676,7 @@ function ActionBar({
   if (!chk.ok && chk.reason === 'gate') {
     const need = Object.entries(c.req)
       .filter(([col, v]) => (s.attunement[col] ?? 0) < (v ?? 0))
-      .map(([col, v]) => `${colorDef(col)?.name} ${v} (you have ${s.attunement[col] ?? 0})`)
+      .map(([col, v]) => `${colorDef(col)?.name} ${v} (have ${s.attunement[col] ?? 0})`)
       .join(', ');
     const can = canChannel(s, ctx, inst.uid);
     const col = c.colors[0];
@@ -692,7 +693,7 @@ function ActionBar({
             </button>
           </div>
         ) : (
-          <div className="ab-note dim">Channel already used this turn.</div>
+          <div className="ab-note dim">Channel used this turn.</div>
         )}
       </div>
     );
@@ -701,7 +702,7 @@ function ActionBar({
     ? chk.reason === 'energy'
       ? `Needs ${c.cost} Energy`
       : chk.reason === 'toll'
-        ? `Toll ${c.toll} would be fatal`
+        ? 'Not enough HP'
         : null
     : null;
   return (
@@ -712,9 +713,9 @@ function ActionBar({
           <HourGlyph hour={c.charge.color} size={12} color={colorHex(c.charge.color)} />
           {pay
             ? pay.hp > 0
-              ? `Use rider: ${pay.charge} Charge + ${pay.hp} HP`
-              : `Use rider: spend ${pay.charge} Charge`
-            : `Rider needs ${c.charge.cost} ${colorDef(c.charge.color)?.name} Charge (have ${s.charge[c.charge.color] ?? 0})`}
+              ? `Rider: ${pay.charge} Charge + ${pay.hp} HP`
+              : `Rider: spend ${pay.charge} Charge`
+            : `Rider needs ${c.charge.cost} Charge (have ${s.charge[c.charge.color] ?? 0})`}
         </button>
       )}
       {reason ? (
@@ -744,7 +745,7 @@ function ForeseeSheet({ s, onDone }: { s: CombatState; onDone: (discard: number[
       return n;
     });
   return (
-    <Sheet title={`Foresee ${p.cards.length}`} subtitle="Tap a card to discard it. Order: left is drawn first." onClose={null}>
+    <Sheet title={`Foresee ${p.cards.length}`} subtitle="Tap to discard. Leftmost is drawn first." onClose={null}>
       <div className="foresee">
         {order.map((uid, i) => {
           const inst = byUid.get(uid)!;
@@ -802,7 +803,7 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
     const sf = isSteadfast(def);
     const st = Object.entries(e.status).filter(([, v]) => (v ?? 0) > 0) as [StatusId, number][];
     return (
-      <Sheet title={def.name} subtitle={`${def.tier === 'normal' ? 'Creature' : def.tier === 'elite' ? 'Dread' : 'Boss'} · ${Math.max(0, e.hp)}/${e.maxHp} HP${e.block ? ` · ${e.block} Block` : ''}`} onClose={onClose}>
+      <Sheet title={def.name} subtitle={`${def.tier === 'normal' ? 'Enemy' : def.tier === 'elite' ? 'Dread' : 'Boss'} · ${Math.max(0, e.hp)}/${e.maxHp} HP${e.block ? ` · ${e.block} Block` : ''}`} onClose={onClose}>
         <div className="info-block">
           <h4>Next: {it.name}</h4>
           {describeIntent(it, e.stalled && sf).map((l) => (
@@ -812,7 +813,7 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
         {sf && (
           <div className="info-block">
             <h4>Steadfast</h4>
-            <p>Stall halves the damage of its next action instead of skipping it.</p>
+            <p>Stall halves its next attack instead of skipping it.</p>
           </div>
         )}
         {st.map(([k, v]) => (
@@ -837,26 +838,26 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
   if (info.kind === 'charge') {
     const cd = colorDef(info.color);
     const QUIRK: Record<string, string> = {
-      chargePerWisp: 'At the start of your turn, gain 1 Dawn Charge per Wisp.',
-      chargeToDamage: 'At the end of your turn, each unspent Noon Charge deals 1 damage to the front enemy.',
-      hpForCharge: 'When paying a Gloam rider, 2 HP can stand in for each missing Charge.',
-      chargePersists: 'Midnight Charge does not empty at the end of your turn (max 6).',
-      chargeToBlock: 'At the end of your turn, each unspent Vigil Charge gives 1 Block.',
+      chargePerWisp: 'Gain 1 Charge per Wisp at the start of your turn.',
+      chargeToDamage: 'At end of turn, each unspent Charge deals 1 to the front enemy.',
+      hpForCharge: 'Riders can take 2 HP for each missing Charge.',
+      chargePersists: 'Kept between turns (max 6).',
+      chargeToBlock: 'At end of turn, each unspent Charge gives 1 Block.',
     };
     return (
       <Sheet title={`${cd?.name} Charge: ${s.charge[info.color] ?? 0}`} subtitle={cd?.fantasy} onClose={onClose}>
         <div className="info-block">
-          <p>Each {cd?.name} card you play adds 1 {cd?.name} Charge. Riders on cards spend it. Unless a rule keeps it, Charge empties at the end of your turn.</p>
+          <p>Each {cd?.name} card you play gives 1 Charge. Riders spend it. Empties at end of turn.</p>
         </div>
         {cd && (
           <div className="info-block">
-            <h4>{cd.name}'s rule</h4>
+            <h4>{cd.name} bonus</h4>
             <p>{QUIRK[cd.quirk]}</p>
           </div>
         )}
         <div className="info-block">
           <h4>Attunement: {s.attunement[info.color] ?? 0}</h4>
-          <p>Cards need this much {cd?.name} Attunement to be played. It comes from the {cd?.name} cards in your deck: commons give 1, rares 2.</p>
+          <p>{cd?.name} cards need this much to play. Each {cd?.name} common in your deck adds 1, each rare 2.</p>
         </div>
       </Sheet>
     );
@@ -868,7 +869,7 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
   return (
     <Sheet
       title={`${info.which === 'draw' ? 'Draw pile' : info.which === 'discard' ? 'Discard pile' : 'Faded'} (${pile.length})`}
-      subtitle={info.which === 'draw' ? 'Shown in no particular order.' : undefined}
+      subtitle={info.which === 'draw' ? 'Not in draw order.' : undefined}
       onClose={onClose}
     >
       <div className="card-grid">

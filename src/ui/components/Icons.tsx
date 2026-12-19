@@ -210,13 +210,13 @@ export function StatusIcon({ status, size = 14 }: { status: string; size?: numbe
 }
 
 export const STATUS_INFO: Record<string, { name: string; text: (n: number) => string }> = {
-  strength: { name: 'Strength', text: (n) => `Attacks deal ${n} more damage per hit.` },
+  strength: { name: 'Strength', text: (n) => `Attacks deal +${n} damage per hit.` },
   weak: { name: 'Weak', text: (n) => `Attacks deal 25% less damage. ${n} turn${n > 1 ? 's' : ''}.` },
   exposed: { name: 'Exposed', text: (n) => `Takes 50% more damage from attacks, Wisps and Riposte. ${n} turn${n > 1 ? 's' : ''}.` },
-  wither: { name: 'Wither', text: (n) => `Loses ${n} HP at the end of its turn, ignoring Block. Then drops by 1.` },
-  riposte: { name: 'Riposte', text: (n) => `Each time an enemy hits you this round, deal ${n} back.` },
-  ward: { name: 'Ward', text: () => 'Your Block is kept at the start of your next turn.' },
-  wispGrowth: { name: 'Morning Chorus', text: (n) => `At the start of your turn, each Wisp gains ${n} power.` },
-  regen: { name: 'Regen', text: (n) => `Heals ${n} at the end of its turn.` },
-  bristle: { name: 'Bristle', text: (n) => `Gains ${n} Block each time you play a card.` },
+  wither: { name: 'Wither', text: (n) => `Loses ${n} HP at end of turn, ignoring Block. Then drops by 1.` },
+  riposte: { name: 'Riposte', text: (n) => `Until your next turn, deal ${n} to each enemy that hits you.` },
+  ward: { name: 'Ward', text: () => 'Keep your Block next turn.' },
+  wispGrowth: { name: 'Morning Chorus', text: (n) => `At the start of your turn, Wisps gain ${n} power.` },
+  regen: { name: 'Regen', text: (n) => `Heals ${n} at end of turn.` },
+  bristle: { name: 'Bristle', text: (n) => `Gains ${n} Block whenever you play a card.` },
 };
