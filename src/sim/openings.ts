@@ -150,12 +150,12 @@ export function addScreen(st: ScreenStats, s: ScreenRecord, content: Content, of
   for (const x of s.offers) {
     if (x.locked) st.locked++;
     if (x.offHour) st.offHour++;
-    if (content.cards[x.id]?.rarity === 'rare') st.rares++;
+    if (getCard(content, x.id).rarity === 'rare') st.rares++;
   }
   if (s.hours.length >= 2) {
     st.bothEligible++;
     const [a, b] = s.hours;
-    const has = (h: string) => s.offers.some((x) => content.cards[x.id]?.colors.includes(h));
+    const has = (h: string) => s.offers.some((x) => getCard(content, x.id).colors.includes(h));
     if (has(a as string) && has(b as string)) st.bothHours++;
   }
 }
@@ -166,7 +166,7 @@ export function formatScreen(s: ScreenRecord, content: Content): string {
   const att = s.hours.map((h) => `${name(h)} ${s.attunement[h] ?? 0}`).join(', ');
   const offers = s.offers
     .map((x) => {
-      const c = content.cards[x.id]!;
+      const c = getCard(content, x.id);
       const hours = c.colors.length ? c.colors.map(name).join('+') : 'Colorless';
       const req = Object.entries(c.req)
         .map(([h, v]) => `${name(h)} ${v}`)
@@ -175,6 +175,6 @@ export function formatScreen(s: ScreenRecord, content: Content): string {
       return `${c.name} (${tags})`;
     })
     .join(' | ');
-  const took = s.taken ? content.cards[s.taken]?.name : 'skip';
+  const took = s.taken ? getCard(content, s.taken).name : 'skip';
   return `${s.index + 1}. Act ${s.act} ${s.node} [${att}]: ${offers || '(no cards)'} → ${took}`;
 }

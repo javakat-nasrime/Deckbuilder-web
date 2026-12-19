@@ -1115,3 +1115,118 @@ h4 {
 .mm-gift.off {
   opacity: 0.55;
 }
+
+/* ---------------------------------------------------------------- keepsakes */
+.kp-gem {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  background: #000;
+  border: 2px solid var(--kc);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.kp-gem.boss {
+  background: #2a0710;
+}
+.kp-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--kc, var(--text));
+  transform: rotate(45deg);
+}
+.tb-keeps {
+  gap: 4px;
+}
+.kp-tile {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 12px 10px;
+  background: var(--panel);
+  border: 2px solid var(--kc);
+  color: var(--text);
+  font: inherit;
+  box-shadow: 4px 4px 0 #000;
+}
+.kp-tile:not(:disabled) {
+  cursor: pointer;
+}
+.kp-tile.on {
+  background: #1d1608;
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.kp-tile.boss {
+  border-width: 3px;
+  border-style: double;
+}
+.kp-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.kp-top .kp-gem {
+  width: 30px !important;
+  height: 30px !important;
+}
+.kp-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 16px;
+  color: var(--kc);
+}
+.kp-text {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.kp-tier {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.kp-list,
+.kp-offer {
+  display: grid;
+  gap: 10px;
+}
+.kp-offer {
+  width: min(100%, 520px);
+  margin: 6px auto 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.shop-keep {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.shop-keep.sold .kp-tile {
+  opacity: 0.45;
+}
+.kindle-btn {
+  margin-top: 10px;
+  border-color: #ff9a3c;
+}
+.kindle-compare {
+  display: grid;
+  gap: 14px;
+}
+.kc-pair {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  --cw: min(150px, 40vw);
+}
+.kc-arrow {
+  font-size: 34px;
+  font-weight: 900;
+  color: #ff9a3c;
+}
+.kc-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}

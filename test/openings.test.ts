@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../src/content/index.js';
+import { getCard } from '../src/engine/content.js';
 import { DEFAULT_RULES, type Rules } from '../src/engine/rules.js';
 import { checkRewards } from '../src/sim/rewardCheck.js';
 import { replayOpenings } from '../src/sim/openings.js';
@@ -37,9 +38,9 @@ describe('Hour slots (color lab rule set)', () => {
     const rs = replayOpenings({ ctx: c, runs: 300, decide: (r, k) => labRunAction(r, k, BOTS.pair) });
     for (const r of rs)
       for (const s of r.screens) {
-        expect(s.offers).toHaveLength(3);
+        expect(s.offers.length).toBeGreaterThanOrEqual(3); // Sun Compass adds one
         expect(s.offers.some((o) => o.locked)).toBe(false);
-        for (const h of s.hours.slice(0, 2)) expect(s.offers.some((o) => CONTENT.cards[o.id]!.colors.includes(h))).toBe(true);
+        for (const h of s.hours.slice(0, 2)) expect(s.offers.some((o) => getCard(CONTENT, o.id).colors.includes(h))).toBe(true);
       }
   });
 });

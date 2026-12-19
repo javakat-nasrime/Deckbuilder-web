@@ -34,9 +34,11 @@ export interface Content {
   enemies: Record<string, EnemyDef>;
   encounters: Encounter[];
   starters: StarterDeck[];
+  /** Kindled (upgraded) cards by id (`${base}+`). Kept apart so pools never list them. */
+  kindled?: Record<string, CardDef>;
 }
 
-const RARITY_PIPS = { basic: 0, common: 1, rare: 2 } as const;
+const RARITY_PIPS = { basic: 0, common: 1, uncommon: 1, rare: 2 } as const;
 
 /** Pips a card contributes to Attunement. */
 export function cardPips(card: CardDef): ColorMap {
@@ -68,7 +70,7 @@ export function isSelfStatus(s: StatusId): boolean {
 }
 
 export function getCard(content: Content, id: string): CardDef {
-  const c = content.cards[id];
+  const c = content.cards[id] ?? content.kindled?.[id];
   if (!c) throw new Error(`unknown card ${id}`);
   return c;
 }

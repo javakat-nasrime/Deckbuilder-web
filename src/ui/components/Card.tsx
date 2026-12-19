@@ -19,12 +19,14 @@ export interface CardViewProps {
   dim?: boolean;
   /** Show the Attunement this card adds to the deck ("+2 Noon"). */
   gives?: boolean;
+  /** Show the Uncommon tier even when the live rules merge it into Common. */
+  tier?: boolean;
   className?: string;
 }
 
 const TYPE_LABEL = { attack: 'Attack', skill: 'Skill', power: 'Power' } as const;
 
-export const CardView = memo(function CardView({ c, att, crystals, energy, riderReady, dim, gives, className = '' }: CardViewProps) {
+export const CardView = memo(function CardView({ c, att, crystals, energy, riderReady, dim, gives, tier, className = '' }: CardViewProps) {
   // Crystal mana shows the pips a card pays instead of the Attunement it needs.
   const wheel = ctx.rules.mana === 'wheel' || !!crystals;
   const reqs = Object.entries(wheel ? crystalPips(c, ctx.rules.wheelMinPip) : c.req).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
@@ -37,7 +39,7 @@ export const CardView = memo(function CardView({ c, att, crystals, energy, rider
   const c2 = c.colors[1] ? colorHex(c.colors[1]) : c1;
   return (
     <div
-      className={`card rarity-${c.rarity} type-${c.type} ${gated ? 'gated' : ''} ${dim ? 'dim' : ''} ${c.colors.length === 0 ? 'colorless' : ''} ${className}`}
+      className={`card rarity-${c.rarity} type-${c.type} ${gated ? 'gated' : ''} ${dim ? 'dim' : ''} ${c.colors.length === 0 ? 'colorless' : ''} ${c.kindled ? 'kindled' : ''} ${className}`}
       style={{ ['--c1' as string]: c1, ['--c2' as string]: c2 }}
     >
       <div className="card-inner">
@@ -68,7 +70,7 @@ export const CardView = memo(function CardView({ c, att, crystals, energy, rider
         </div>
         <div className="type-line">
           {TYPE_LABEL[c.type]}
-          {c.rarity === 'rare' ? ' · Rare' : ''}
+          {c.rarity === 'rare' ? ' · Rare' : c.rarity === 'uncommon' && (tier || ctx.rules.progression?.rarity3) ? ' · Uncommon' : ''}
         </div>
         <div className={`card-text ${c.text.length > 70 ? 'long' : ''}`}>
           <CardText c={c} riderReady={riderReady} />

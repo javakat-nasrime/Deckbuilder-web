@@ -1,7 +1,8 @@
 /** Non-combat screens: title, pair choice, rewards, Peddler, Hearth, Wayside, end. */
 import { GIFTS } from '../../engine/gifts.js';
+import { KeepTile, keepView } from '../components/Keepsakes.js';
 import { useState } from 'react';
-import { ACT_LENGTH, attunePrice, attunementNow, ECONOMY, removePrice, type RunState } from '../../engine/run.js';
+import { ACT_LENGTH, attunePrice, attunementNow, ECONOMY, kindledIdOf, kindleTargets, removePrice, runMods, type RunState } from '../../engine/run.js';
 import type { CardDef } from '../../engine/types.js';
 import { sfx } from '../audio.js';
 import { Backdrop, Lamplighter } from '../components/Backdrop.js';
@@ -52,7 +53,10 @@ export function Title({ hasSave, onContinue, onNew }: { hasSave: boolean; onCont
 export function PairSelect({ onStart, onBack }: { onStart: (starterId: string, major?: string) => void; onBack: () => void }) {
   const [picked, setPicked] = useState<string[]>(['dawn', 'vigil']);
   // Crystal mana prototype: one Hour is major (2 crystals), the other minor (1).
-  const majorMode = ctx.rules.mana === 'wheel' && ctx.rules.wheelSplit === 'major';
+  const wheelMajor = ctx.rules.mana === 'wheel' && ctx.rules.wheelSplit === 'major';
+  // The lead (major) Hour's gift is the starting keepsake (rules.progression.startGift).
+  const giftOn = !!ctx.rules.progression?.startGift || (wheelMajor && ctx.rules.majorGift);
+  const majorMode = wheelMajor || giftOn;
   const [majorPick, setMajorPick] = useState<string>('dawn');
   const major = picked.includes(majorPick) ? majorPick : picked[0];
   const order = ctx.content.colors.map((c) => c.id);
@@ -100,8 +104,12 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string, m
               style={{ ['--hc' as string]: c.hex }}
               onClick={majorMode ? () => setMajorPick(id) : undefined}
             >
-              {majorMode && picked.length === 2 && <div className="mm-tag">{id === major ? 'Major · 2 crystals' : 'Minor · 1 crystal · tap for major'}</div>}
-              {majorMode && ctx.rules.majorGift && GIFTS[id] && (
+              {majorMode && picked.length === 2 && (
+                <div className="mm-tag">
+                  {wheelMajor ? (id === major ? 'Major · 2 crystals' : 'Minor · 1 crystal · tap for major') : id === major ? 'Lead · your gift' : 'Tap to lead'}
+                </div>
+              )}
+              {majorMode && giftOn && GIFTS[id] && (
                 <p className={`mm-gift ${id === major ? '' : 'off'}`}>
                   <b>{GIFTS[id]!.name}:</b> {GIFTS[id]!.text}
                 </p>
@@ -230,12 +238,14 @@ export function AttunementRow({ att, colors }: { att: Record<string, number | un
 export function Shop({
   run,
   onBuy,
+  onBuyKeep,
   onRemove,
   onAttune,
   onLeave,
 }: {
   run: RunState;
   onBuy: (i: number) => void;
+  onBuyKeep: () => void;
   onRemove: (deckIndex: number) => void;
   onAttune: (color: string) => void;
   onLeave: () => void;
@@ -270,6 +280,28 @@ export function Shop({
             </button>
           ))}
         </div>
+        {run.shopKeep && (
+          <div className={`shop-keep ${run.shopKeep.sold ? 'sold' : ''}`}>
+            <KeepTile v={keepView(run.shopKeep.id, run)} />
+            <button
+              className="btn"
+              disabled={run.shopKeep.sold || run.shopKeep.price > run.gold}
+              onClick={() => {
+                sfx.coin();
+                onBuyKeep();
+              }}
+            >
+              {run.shopKeep.sold ? (
+                'Sold'
+              ) : (
+                <>
+                  Buy <CoinIcon size={13} />
+                  {run.shopKeep.price}
+                </>
+              )}
+            </button>
+          </div>
+        )}
         <div className="shop-actions">
           <button className="btn" disabled={price > run.gold} onClick={() => setRemoving(true)}>
             Remove a card <CoinIcon size={13} />
@@ -351,8 +383,10 @@ export function Shop({
 
 // ---------------------------------------------------------------------------
 
-export function Rest({ run, onRest }: { run: RunState; onRest: () => void }) {
-  const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * ECONOMY.restHealPct));
+export function Rest({ run, onRest, onKindle }: { run: RunState; onRest: () => void; onKindle: (deckIndex: number) => void }) {
+  const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * ECONOMY.restHealPct) + (runMods(run).hearthHeal ?? 0));
+  const [kindling, setKindling] = useState(false);
+  const canKindle = !!ctx.rules.progression?.kindle && kindleTargets(run, ctx).length > 0;
   return (
     <div className="screen rest-screen">
       <Backdrop act={run.act} />
@@ -381,6 +415,84 @@ export function Rest({ run, onRest }: { run: RunState; onRest: () => void }) {
           }}
         >
           <HeartIcon size={16} color="#ff8a8a" /> Rest (+{heal} HP)
+        </button>
+        {canKindle && (
+          <button className="btn wide kindle-btn" onClick={() => (sfx.tap(), setKindling(true))}>
+            Kindle a card
+          </button>
+        )}
+      </div>
+      {kindling && <KindleSheet run={run} onClose={() => setKindling(false)} onPick={onKindle} />}
+    </div>
+  );
+}
+
+/** Pick a card to Kindle: tap one to compare, then confirm. */
+export function KindleSheet({ run, onClose, onPick }: { run: RunState; onClose: () => void; onPick: (deckIndex: number) => void }) {
+  const [focus, setFocus] = useState<string | null>(null);
+  const ids = deckListing(run.deck).filter(({ id }) => kindledIdOf(ctx, id));
+  const up = focus ? kindledIdOf(ctx, focus) : null;
+  return (
+    <Sheet title="Kindle a card" subtitle="It stays upgraded for the rest of the climb." onClose={onClose}>
+      {focus && up ? (
+        <div className="kindle-compare">
+          <div className="kc-pair">
+            <CardView c={card(focus)} />
+            <span className="kc-arrow">›</span>
+            <CardView c={card(up)} />
+          </div>
+          <div className="kc-actions">
+            <button className="btn" onClick={() => setFocus(null)}>
+              Back
+            </button>
+            <button
+              className="btn play"
+              onClick={() => {
+                sfx.heal();
+                onPick(run.deck.indexOf(focus));
+              }}
+            >
+              Kindle {card(focus).name}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="card-grid">
+          {ids.map(({ id, count }) => (
+            <button key={id} className="grid-card pickable" onClick={() => (sfx.tap(), setFocus(id))}>
+              <CardView c={card(id)} />
+              {count > 1 && <span className="count">×{count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+/** After a Dread or boss: choose one keepsake, or skip. */
+export function KeepsakePick({ run, onPick }: { run: RunState; onPick: (id: string | null) => void }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const boss = run.nodes[run.nodeIndex] === 'boss';
+  const offer = run.keepsakeOffer ?? [];
+  return (
+    <div className="screen keep-screen">
+      <Backdrop act={run.act} />
+      <div className="reward-content">
+        <h2 className="victory">{boss ? 'Boss keepsake' : 'Dread spoils'}</h2>
+        <p className="hint">{boss ? 'Choose one. Each changes a rule.' : 'Choose a keepsake. It works every fight.'}</p>
+        <div className={`kp-offer ${offer.length > 2 ? 'three' : ''}`}>
+          {offer.map((id) => (
+            <KeepTile key={id} v={keepView(id, run)} on={sel === id} onClick={() => (sfx.tap(), setSel(id))} />
+          ))}
+        </div>
+        <button className="btn play wide" disabled={!sel} onClick={() => (sfx.card(), onPick(sel))}>
+          {sel ? `Take ${keepView(sel).name}` : 'Choose one'}
+        </button>
+        <button className="btn ghost wide" onClick={() => onPick(null)}>
+          Skip
         </button>
       </div>
     </div>
@@ -497,6 +609,9 @@ export function EndScreen({ run, onNew }: { run: RunState; onNew: () => void }) 
           </div>
           <div>
             <b>{run.deck.length}</b> cards in deck
+          </div>
+          <div>
+            <b>{run.keepsakes?.length ?? 0}</b> keepsakes
           </div>
           <div>
             <b>{st.combat.cardsPlayed}</b> cards played

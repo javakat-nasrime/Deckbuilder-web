@@ -2,6 +2,7 @@ import type { Content, StarterDeck } from '../engine/content.js';
 import type { CardDef, EnemyDef } from '../engine/types.js';
 import { CARDS } from './cards.js';
 import { COLORS } from './colors.js';
+import { buildKindled } from './kindle.js';
 import { ENCOUNTERS, ENEMIES } from './enemies.js';
 
 const BASIC_ATTACK: Record<string, string> = {
@@ -55,9 +56,12 @@ function byId<T extends { id: string }>(xs: T[]): Record<string, T> {
   return out;
 }
 
+const cards = byId<CardDef>(CARDS);
+
 export const CONTENT: Content = {
   colors: COLORS,
-  cards: byId<CardDef>(CARDS),
+  cards,
+  kindled: buildKindled(cards),
   enemies: byId<EnemyDef>(ENEMIES),
   encounters: ENCOUNTERS,
   starters: buildStarters(),

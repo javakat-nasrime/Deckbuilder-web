@@ -10,7 +10,8 @@ import { createCombat, step as combatStep } from './combat.js';
 import { generateMap, MAP_FLOORS, type ActMap } from './map.js';
 import { deriveSeed, int, pick, shuffle, weighted } from './rng.js';
 import type { Ctx } from './rules.js';
-import type { CardDef, ColorMap, CombatAction, CombatState, CombatStats, Rarity } from './types.js';
+import { KEEPSAKES, keepsakeDef, sumMods, type KeepRarity } from './keepsakes.js';
+import type { CardDef, ColorMap, CombatAction, CombatState, CombatStats, KeepMods, Rarity } from './types.js';
 
 export type NodeType = 'fight' | 'elite' | 'boss' | 'shop' | 'rest' | 'event' | 'cache';
 
@@ -20,7 +21,7 @@ export interface ShopOffer {
   sold: boolean;
 }
 
-export type RunPhase = 'combat' | 'reward' | 'shop' | 'rest' | 'event' | 'path' | 'won' | 'lost';
+export type RunPhase = 'combat' | 'reward' | 'keepsake' | 'shop' | 'rest' | 'event' | 'path' | 'won' | 'lost';
 
 export interface RunStats {
   combatsWon: number;
@@ -65,6 +66,16 @@ export interface RunState {
   rareOffset?: number;
   /** Times the shop's Attune service was used (rules.thirdHour 'paid'). */
   attunes?: number;
+  /** rules.progression: keepsakes held, in pickup order. */
+  keepsakes?: string[];
+  /** Keepsakes to pick from (phase 'keepsake'). */
+  keepsakeOffer?: string[];
+  /** The Peddler's keepsake for sale. */
+  shopKeep?: { id: string; price: number; sold: boolean } | null;
+  /** Keepsake found in the last cache, for the UI. */
+  found?: string;
+  /** Cards Kindled this run. */
+  kindles?: number;
 }
 
 export type RunAction =
@@ -75,6 +86,9 @@ export type RunAction =
   | { type: 'leaveShop' }
   | { type: 'attune'; color: string }
   | { type: 'rest' }
+  | { type: 'kindle'; deckIndex: number }
+  | { type: 'pickKeepsake'; id: string | null }
+  | { type: 'buyKeepsake' }
   | { type: 'move'; node: number }
   | { type: 'event'; choice: 'gold' } | { type: 'event'; choice: 'remove'; deckIndex: number };
 
@@ -90,7 +104,7 @@ export const ECONOMY = {
   actHealPct: 0.75,
   removeBase: 75,
   removeStep: 25,
-  price: { common: 50, gold: 75, rare: 140 },
+  price: { common: 50, uncommon: 65, gold: 75, rare: 140 },
   rareChance: { fight: 0.08, elite: 0.35, boss: 1, shop: 0.2 },
   offers: 3,
   shopSize: 5,
@@ -141,6 +155,7 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string; majo
       combat: { turns: 0, cardsPlayed: 0, handCardTurns: 0, gatedCardTurns: 0, turnsWithGated: 0, channels: 0, chargeSpent: 0, damageTaken: 0 },
     },
   };
+  if (ctx.rules.progression?.keepsakes) run.keepsakes = [];
   for (const id of run.deck) for (const c of getCard(ctx.content, id).colors) run.baseline[c] = (run.baseline[c] ?? 0) + 1;
   run.highWater = nextHighWater(run.deck, ctx.content, {});
   startAct(run);
@@ -185,6 +200,11 @@ function enterNode(run: RunState, ctx: Ctx) {
       return startCombat(run, ctx, node);
     case 'shop':
       run.shop = buildShop(run, ctx);
+      if (ctx.rules.progression?.shopKeepsake) {
+        const id = rollKeepsakes(run, ctx, 1, [0.5, 0.35, 0.15])[0];
+        const pr = ctx.rules.progression.keepPrice;
+        run.shopKeep = id ? { id, price: pr[keepsakeDef(id).rarity as 'common'] ?? pr.rare, sold: false } : null;
+      }
       run.phase = 'shop';
       return;
     case 'rest':
@@ -193,9 +213,14 @@ function enterNode(run: RunState, ctx: Ctx) {
     case 'event':
       run.phase = 'event';
       return;
-    case 'cache':
-      run.gold += ECONOMY.cacheGold;
+    case 'cache': {
+      const found = ctx.rules.progression?.cacheKeepsake ? rollKeepsakes(run, ctx, 1, [0.65, 0.35, 0])[0] : undefined;
+      if (found) {
+        takeKeepsake(run, ctx, found);
+        run.found = found;
+      } else run.gold += ECONOMY.cacheGold;
       return advance(run, ctx);
+    }
   }
 }
 
@@ -206,15 +231,20 @@ function startCombat(run: RunState, ctx: Ctx, tier: 'fight' | 'elite' | 'boss') 
   const scale = ECONOMY.actScaling[run.act - 1] ?? { hp: 1, str: 0 };
   run.combatCount++;
   run.encounter = enc;
+  const prog = ctx.rules.progression;
   run.combat = createCombat(ctx, {
+    keepsakes: run.keepsakes,
+    gift: prog?.startGift ? run.colors[0] : undefined,
+    hours: [...run.colors],
     deck: run.deck,
     hp: run.hp,
     maxHp: run.maxHp,
-    maxEnergy: run.maxEnergy,
+    maxEnergy: run.maxEnergy + (runMods(run).energy ?? 0),
     attunement: attunementNow(run, ctx),
     enemies: enc.enemies,
     seed: deriveSeed(run.seed, 1000 + run.combatCount),
-    enemyHpMult: scale.hp,
+    enemyHpMult: scale.hp * (prog?.enemyHp[tier] ?? 1),
+    bossHpMult: prog?.enemyHp.boss ?? 1,
     enemyStrength: scale.str,
     wheelHours: [...run.colors],
   });
@@ -236,7 +266,37 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
         addCard(run, ctx, action.cardId);
       }
       run.rewardCards = [];
+      if (run.keepsakeOffer?.length) {
+        run.phase = 'keepsake';
+        return;
+      }
       return afterReward(run, ctx);
+    }
+    case 'pickKeepsake': {
+      if (run.phase !== 'keepsake') throw new Error('no keepsake pending');
+      if (action.id !== null) {
+        if (!run.keepsakeOffer?.includes(action.id)) throw new Error(`keepsake ${action.id} not offered`);
+        takeKeepsake(run, ctx, action.id);
+      }
+      run.keepsakeOffer = [];
+      return afterReward(run, ctx);
+    }
+    case 'buyKeepsake': {
+      if (run.phase !== 'shop') throw new Error('not in a shop');
+      const k = run.shopKeep;
+      if (!k || k.sold || k.price > run.gold) throw new Error('cannot buy keepsake');
+      run.gold -= k.price;
+      run.stats.goldSpent += k.price;
+      k.sold = true;
+      takeKeepsake(run, ctx, k.id);
+      return;
+    }
+    case 'kindle': {
+      if (run.phase !== 'rest' || !ctx.rules.progression?.kindle) throw new Error('cannot Kindle here');
+      kindleAt(run, ctx, action.deckIndex);
+      const heal = runMods(run).kindleHeal ?? 0;
+      if (heal) run.hp = Math.min(run.maxHp, run.hp + heal);
+      return advance(run, ctx);
     }
     case 'buy': {
       if (run.phase !== 'shop') throw new Error('not in a shop');
@@ -284,7 +344,7 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
     }
     case 'rest':
       if (run.phase !== 'rest') throw new Error('not at a rest site');
-      run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * ECONOMY.restHealPct));
+      run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * ECONOMY.restHealPct) + (runMods(run).hearthHeal ?? 0));
       return advance(run, ctx);
     case 'event':
       if (run.phase !== 'event') throw new Error('no event');
@@ -341,10 +401,33 @@ function finishCombat(run: RunState, ctx: Ctx) {
   if (node === 'elite') run.stats.elitesWon++;
   if (node === 'boss') run.stats.bossesWon++;
   const g = node === 'boss' ? ECONOMY.bossGold : node === 'elite' ? int(run, ...ECONOMY.eliteGold) : int(run, ...ECONOMY.fightGold);
-  run.gold += g;
+  const mods = runMods(run);
+  run.gold += g + (mods.fightGold ?? 0);
+  if (mods.afterFightLoseHp) run.hp = Math.max(1, run.hp - mods.afterFightLoseHp);
   const kind = node === 'boss' ? 'boss' : node === 'elite' ? 'elite' : 'fight';
   run.rewardCards =
-    ctx.rules.offerMode === 'slots' ? rollSlots(run, ctx, kind) : rollOffers(run, ctx, kind, ECONOMY.offers, ctx.rules.rewardSlack, { in: runHours(run, ctx) }, true);
+    ctx.rules.offerMode === 'slots' ? rollSlots(run, ctx, kind) : rollOffers(run, ctx, kind, ECONOMY.offers + (mods.rewardCards ?? 0), ctx.rules.rewardSlack, { in: runHours(run, ctx) }, true);
+  const prog = ctx.rules.progression;
+  if (prog?.kindle) {
+    const ch = prog.actKindleChance[run.act - 1] ?? 0;
+    run.rewardCards = run.rewardCards.map((id) => (ch > 0 && weighted(run, [true, false], [ch, 1 - ch]) ? (kindledIdOf(ctx, id) ?? id) : id));
+    if (kind === 'elite' && prog.eliteKindledCard && run.rewardCards.length && !run.rewardCards.some((id) => id.endsWith('+'))) {
+      const i = int(run, 0, run.rewardCards.length - 1);
+      run.rewardCards[i] = kindledIdOf(ctx, run.rewardCards[i] as string) ?? (run.rewardCards[i] as string);
+    }
+  }
+  run.keepsakeOffer = [];
+  if (prog?.keepsakes) {
+    if (kind === 'elite') {
+      // One keepsake tied to your Hours, the rest neutral (any, if a side runs out).
+      const hour = rollKeepsakes(run, ctx, 1, prog.eliteKeepWeights, 'hour');
+      const rest = rollKeepsakes(run, ctx, prog.eliteKeepsakeChoices - hour.length, prog.eliteKeepWeights, 'neutral', hour);
+      run.keepsakeOffer = [...hour, ...rest];
+      if (run.keepsakeOffer.length < prog.eliteKeepsakeChoices)
+        run.keepsakeOffer.push(...rollKeepsakes(run, ctx, prog.eliteKeepsakeChoices - run.keepsakeOffer.length, prog.eliteKeepWeights, undefined, run.keepsakeOffer));
+    }
+    if (kind === 'boss' && run.act < 3) run.keepsakeOffer = rollKeepsakes(run, ctx, prog.bossKeepsakeChoices, 'boss');
+  }
   run.phase = 'reward';
 }
 
@@ -425,17 +508,19 @@ export function rollOffers(
     return c.colors.some((x) => !hours.out.includes(x));
   };
   const ok = offerFilter(run, ctx, slack);
-  const byRarity = (r: Rarity) => all.filter((c) => c.rarity === r && inHours(c) && ok(c));
+  const byRarity = (r: Rarity) => all.filter((c) => tierOf(c, ctx) === r && inHours(c) && ok(c));
   const commons = byRarity('common');
+  const uncommons = byRarity('uncommon');
   const rares = byRarity('rare');
   const out: string[] = [];
   for (let i = 0; i < n * 4 && out.length < n; i++) {
-    const wantRare = rollRare(run, ctx, kind, track);
+    const tier = rollTier(run, ctx, kind, track);
     // Filter out cards already on this screen before choosing the rarity pool,
     // so an exhausted rare pool falls back to commons instead of ending the screen.
     const r = rares.filter((c) => !out.includes(c.id));
+    const u = uncommons.filter((c) => !out.includes(c.id));
     const cm = commons.filter((c) => !out.includes(c.id));
-    const pool = wantRare && r.length ? r : cm.length ? cm : r;
+    const pool = tier === 'rare' && r.length ? r : tier === 'uncommon' && u.length ? u : cm.length ? cm : u.length ? u : r;
     if (!pool.length) break;
     out.push(pick(run, pool).id);
   }
@@ -447,6 +532,21 @@ function offerFilter(run: RunState, ctx: Ctx, slack: number): (c: CardDef) => bo
   const deckColors = new Set(run.deck.flatMap((id) => getCard(ctx.content, id).colors));
   const now = attunementNow(run, ctx);
   return (c) => (!needsChorus3(c) || Math.max(deckColors.size, run.colors.length) >= 3) && shortfall(c, ctx.rules.offerCountsOwnPips ? attunementNow(run, ctx, [...run.deck, c.id]) : now) <= slack;
+}
+
+/** Rarity a card rolls as: uncommons count as commons unless rules.progression.rarity3. */
+export function tierOf(c: CardDef, ctx: Ctx): Rarity {
+  return c.rarity === 'uncommon' && !ctx.rules.progression?.rarity3 ? 'common' : c.rarity;
+}
+
+/** Common, uncommon or rare for one reward slot. */
+function rollTier(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'boss' | 'shop', track: boolean): Rarity {
+  if (rollRare(run, ctx, kind, track)) return 'rare';
+  const p = ctx.rules.progression;
+  if (!p?.rarity3) return 'common';
+  const u = p.uncommonChance[kind];
+  // Conditional on not rare, so the rare odds (and pity) stay as they are.
+  return weighted(run, [true, false], [u, 1 - u]) ? 'uncommon' : 'common';
 }
 
 /** Roll rare or not, applying and (on card rewards) updating the rare offset. */
@@ -477,16 +577,22 @@ export function rollSlots(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'bo
   const out: string[] = [];
   const mono = (h: string) => (c: CardDef) => c.colors.length === 1 && c.colors[0] === h;
   const fill = (match: (c: CardDef) => boolean): boolean => {
-    const wantRare = rollRare(run, ctx, kind, true);
+    const tier = rollTier(run, ctx, kind, true);
     const cands = all.filter((c) => match(c) && ok(c) && !out.includes(c.id));
     const rares = cands.filter((c) => c.rarity === 'rare');
-    const commons = cands.filter((c) => c.rarity === 'common');
-    const pool = wantRare && rares.length ? rares : commons.length ? commons : rares;
+    const uncommons = cands.filter((c) => tierOf(c, ctx) === 'uncommon');
+    const commons = cands.filter((c) => tierOf(c, ctx) === 'common');
+    const pool = tier === 'rare' && rares.length ? rares : tier === 'uncommon' && uncommons.length ? uncommons : commons.length ? commons : uncommons.length ? uncommons : rares;
     if (!pool.length) return false;
     out.push(pick(run, pool).id);
     return true;
   };
   const anyHour = (c: CardDef) => c.colors.length > 0 && c.colors.every((x) => hours.includes(x));
+  const extra = runMods(run).rewardCards ?? 0;
+  const more = () => {
+    for (let i = 0; i < extra; i++) fill(anyHour);
+    return out;
+  };
   if (hours.length === 1) {
     const lead = hours[0] as string;
     const others = shuffle(run, ctx.content.colors.map((c) => c.id).filter((c) => c !== lead));
@@ -501,7 +607,7 @@ export function rollSlots(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'bo
     fill(mono(a)) || fill(anyHour);
     fill(mono(a)) || fill(anyHour);
     fill(mono(b)) || fill(anyHour);
-    return out;
+    return more();
   }
   fill(mono(a)) || fill(anyHour);
   fill(mono(b)) || fill(anyHour);
@@ -513,7 +619,7 @@ export function rollSlots(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'bo
   if (!(goldNow && all.some((c) => gold(c) && ok(c) && !out.includes(c.id)) && fill(gold))) {
     if (!(rest.length && fill(third))) fill(anyHour);
   }
-  return out;
+  return more();
 }
 
 function buildShop(run: RunState, ctx: Ctx): ShopOffer[] {
@@ -527,7 +633,110 @@ function buildShop(run: RunState, ctx: Ctx): ShopOffer[] {
   const ids = [...mine, ...wild];
   return ids.map((id) => {
     const c = getCard(ctx.content, id);
-    const base = c.rarity === 'rare' ? ECONOMY.price.rare : c.colors.length > 1 ? ECONOMY.price.gold : ECONOMY.price.common;
+    const t = tierOf(c, ctx);
+    const base = t === 'rare' ? ECONOMY.price.rare : c.colors.length > 1 ? ECONOMY.price.gold : t === 'uncommon' ? ECONOMY.price.uncommon : ECONOMY.price.common;
     return { cardId: id, price: Math.round(base * (0.9 + 0.2 * (int(run, 0, 100) / 100))), sold: false };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Keepsakes and Kindle (rules.progression)
+// ---------------------------------------------------------------------------
+
+export function runMods(run: RunState): KeepMods {
+  return run.keepsakes?.length ? sumMods(run.keepsakes) : {};
+}
+
+/** Id of the Kindled version of a card, or null (already Kindled or none). */
+export function kindledIdOf(ctx: Ctx, id: string): string | null {
+  if (id.endsWith('+')) return null;
+  return ctx.content.kindled?.[`${id}+`] ? `${id}+` : null;
+}
+
+/** Deck indexes that can be Kindled. */
+export function kindleTargets(run: RunState, ctx: Ctx): number[] {
+  const out: number[] = [];
+  run.deck.forEach((id, i) => {
+    if (kindledIdOf(ctx, id)) out.push(i);
+  });
+  return out;
+}
+
+function kindleAt(run: RunState, ctx: Ctx, idx: number) {
+  const id = run.deck[idx];
+  const k = id ? kindledIdOf(ctx, id) : null;
+  if (!k) throw new Error(`cannot Kindle deck index ${idx}`);
+  run.deck[idx] = k;
+  run.kindles = (run.kindles ?? 0) + 1;
+}
+
+/** Can this keepsake help this run right now? Offers never show dead keepsakes. */
+export function keepsakeFits(run: RunState, ctx: Ctx, id: string): boolean {
+  const k = keepsakeDef(id);
+  const held = run.keepsakes ?? [];
+  if (held.some((h) => h.split(':')[0] === k.id)) return false;
+  if (k.hour && !run.colors.includes(k.hour)) return false;
+  if (k.mana && k.mana !== ctx.rules.mana) return false;
+  const p = ctx.rules.progression;
+  if (k.id === 'crowned_hour' && !(p?.startGift || ctx.rules.majorGift)) return false;
+  if (k.id === 'third_light' && (run.colors.length >= 3 || ctx.rules.thirdHour === 'none')) return false;
+  if ((k.id === 'ember_heart' || k.id === 'iron_kettle') && !p?.kindle) return false;
+  if (k.id === 'prism_shard') {
+    const chorus = (c: CardDef) => [...c.effects, ...(c.charge?.effects ?? [])].some((e) => e.type === 'if' && 'chorus' in e.cond);
+    if (!run.deck.some((d) => chorus(getCard(ctx.content, d)))) return false;
+  }
+  return true;
+}
+
+/**
+ * Roll n different keepsakes. `weights` = [common, uncommon, rare] or 'boss'.
+ * A rarity with nothing left falls back to the others.
+ */
+export function rollKeepsakes(
+  run: RunState,
+  ctx: Ctx,
+  n: number,
+  weights: [number, number, number] | 'boss',
+  /** 'hour': only keepsakes tied to the run's Hours; 'neutral': only untied ones. */
+  only?: 'hour' | 'neutral',
+  exclude: readonly string[] = [],
+): string[] {
+  const out: string[] = [];
+  const kindOk = (k: (typeof KEEPSAKES)[number]) => !only || (only === 'hour' ? !!k.hour : !k.hour);
+  const free = (r: KeepRarity) =>
+    KEEPSAKES.filter((k) => k.rarity === r && kindOk(k) && keepsakeFits(run, ctx, k.id) && ![...out, ...exclude].some((o) => o.split(':')[0] === k.id));
+  for (let i = 0; i < n; i++) {
+    let pool: typeof KEEPSAKES;
+    if (weights === 'boss') pool = free('boss');
+    else {
+      const r = weighted(run, ['common', 'uncommon', 'rare'] as KeepRarity[], weights);
+      pool = free(r);
+      if (!pool.length) pool = [...free('common'), ...free('uncommon'), ...free('rare')];
+    }
+    if (!pool.length) break;
+    const k = pick(run, pool);
+    if (k.id === 'third_light') {
+      const hs = ctx.content.colors.map((c) => c.id).filter((h) => !run.colors.includes(h));
+      out.push(`third_light:${pick(run, hs)}`);
+    } else out.push(k.id);
+  }
+  return out;
+}
+
+export function takeKeepsake(run: RunState, ctx: Ctx, id: string) {
+  const k = keepsakeDef(id);
+  (run.keepsakes ??= []).push(id);
+  if (k.id === 'third_light') {
+    const h = id.split(':')[1];
+    if (h && !run.colors.includes(h)) run.colors.push(h);
+  }
+  if (k.take?.maxHp) {
+    run.maxHp += k.take.maxHp;
+    run.hp += k.take.maxHp;
+  }
+  for (let i = 0; i < (k.take?.kindle ?? 0); i++) {
+    const t = kindleTargets(run, ctx);
+    if (!t.length) break;
+    kindleAt(run, ctx, pick(run, t));
+  }
 }

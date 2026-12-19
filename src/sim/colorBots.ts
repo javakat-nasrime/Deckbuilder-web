@@ -97,7 +97,7 @@ function offPenalty(run: RunState, ctx: Ctx, bot: ColorBot, c: CardDef): number 
 
 export function labScore(run: RunState, ctx: Ctx, bot: ColorBot, cardId: string): number {
   const c = getCard(ctx.content, cardId);
-  const measured = CARD_VALUES[cardId];
+  const measured = CARD_VALUES[c.base ?? cardId];
   let v = measured === undefined ? c.rating : 4 + measured / 8;
   v -= offPenalty(run, ctx, bot, c);
   v -= 1.5 * shortfall(c, attunementNow(run, ctx, [...run.deck, cardId]));
@@ -137,6 +137,8 @@ export function labRunAction(run: RunState, ctx: Ctx, bot: ColorBot): RunAction 
       return { type: 'move', node: chooseRoom(run) };
     case 'rest':
       return { type: 'rest' };
+    case 'keepsake':
+      return { type: 'pickKeepsake', id: run.keepsakeOffer?.[0] ?? null };
     case 'event': {
       if (bot.eventRemoves && run.deck.length > 8) {
         const idx = removalTarget(run, ctx);
