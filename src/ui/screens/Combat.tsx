@@ -766,7 +766,7 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
 
       <div className="mana-row">
         <div className={`energy ${energy === 0 ? 'empty' : ''} ${refill ? `refill-${refill % 2}` : ''}`}>
-          <span className="e-num" key={energy}>
+          <span className="e-num" key={`e${energy}`}>
             {energy}
           </span>
           <span className="e-max">/{s.maxEnergy}</span>
@@ -778,18 +778,18 @@ export function Combat({ s, act, colors, onAction, frozen }: CombatProps) {
         </div>
         <div className="piles">
           <button className={`pile draw ${shuffling ? `shuffle-${shuffling % 2}` : ''}`} ref={drawRef} onClick={() => setInfo({ kind: 'pile', which: 'draw' })} aria-label="Draw pile">
-            <span className="pile-n" key={drawN}>
+            <span className="pile-n" key={`d${drawN}`}>
               {drawN}
             </span>
             <span className="pile-l">Draw</span>
             {shuffling > 0 && (
-              <span className="shuffle-tag" key={shuffling}>
+              <span className="shuffle-tag" key={`s${shuffling}`}>
                 Shuffle
               </span>
             )}
           </button>
           <button className="pile discard" ref={discardRef} onClick={() => setInfo({ kind: 'pile', which: 'discard' })} aria-label="Discard pile">
-            <span className="pile-n" key={discardN}>
+            <span className="pile-n" key={`x${discardN}`}>
               {discardN}
             </span>
             <span className="pile-l">Discard</span>
@@ -932,22 +932,29 @@ function Hand({
   const arc = n > 6 ? 1.6 : 3;
   const arcMax = arc * ((n - 1) / 2) ** 2;
   const cardW = Math.max(70, Math.min(118, w * 0.29, ((h - 20 - Math.min(arcMax, 14)) * 5) / 7));
-  const avail = w - 16 - cardW;
+  // Fan angle per card; the whole fan stays within about ±9° so outer corners stay on screen.
+  const tilt = n > 1 ? Math.min(4.5, 18 / (n - 1)) : 0;
+  const maxRot = (tilt * (n - 1)) / 2;
+  // A card rotates about its bottom centre, so its top corner swings out by h·sin(θ).
+  const pad = 6 + cardW * 1.4 * Math.sin((maxRot * Math.PI) / 180);
+  const avail = w - 2 * pad - cardW;
   const step = n > 1 ? Math.min(cardW * 0.92, avail / (n - 1)) : 0;
+  // Crowded: each card's rules text wraps inside the strip its right neighbour leaves visible.
+  const crowded = n > 1 && step < cardW * 0.8;
   const total = step * (n - 1) + cardW;
   const left0 = (w - total) / 2;
   const mid = (n - 1) / 2;
   const handBox = entering.size ? ref.current?.getBoundingClientRect() : undefined;
   const from = entering.size ? centerOf(drawFrom.current) : null;
   return (
-    <div className="hand" ref={ref} style={{ ['--cw' as string]: `${cardW}px` }}>
+    <div className={`hand ${crowded ? 'crowded' : ''}`} ref={ref} style={{ ['--cw' as string]: `${cardW}px`, ['--vis' as string]: `${step}px` }}>
       {cards.map((inst, i) => {
         const c = card(inst.defId);
         const off = i - mid;
         const selected = inst.uid === sel && dragUid !== inst.uid;
         const playable = !locked && checkPlayLoose(s, inst);
         const pay = riderPayment(s, ctx, c);
-        const rot = selected ? 0 : off * (n > 6 ? 3 : 4.5);
+        const rot = selected ? 0 : off * tilt;
         const y = selected ? -56 : Math.min(14, Math.abs(off) ** 2 * arc);
         const left = selected ? (w - cardW) / 2 : left0 + i * step;
         const delay = entering.get(inst.uid);
