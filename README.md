@@ -2,10 +2,12 @@
 
 Working title *Lamplighter*: a mobile-first web roguelike deckbuilder built on five colors of light (the Hours: Dawn, Noon, Gloam, Midnight, Vigil).
 
-This repository is at **phase 1: rules engine and balance simulator**. There is no UI yet.
+This repository is at **phase 2: playable mobile prototype** on top of the phase 1 rules engine and balance simulator.
 
 ```sh
 npm install
+npm run dev          # prototype at http://localhost:5173 (also on your LAN, for phones)
+npm run build        # static site in dist/
 npm test             # engine tests (Vitest)
 npm run typecheck
 npm run sim          # 4 Attunement formulas x 3 drafting styles, 200 runs per row
@@ -28,8 +30,17 @@ Simulator output goes to `sim-out/` (Markdown and JSON with every run). A full r
 | `src/engine/rng.ts` | Seeded RNG stored inside the state, so a saved run replays exactly. |
 | `src/content/` | Colors, cards, enemies, encounters, starting decks. The engine never imports content. |
 | `src/sim/` | Greedy combat bot, drafting bots (thin, balanced, thick), run simulator, CLI. |
+| `src/ui/` | React + Vite mobile UI: combat, rewards, Peddler, Hearth, Wayside. |
 | `test/` | Engine tests. |
 | `docs/` | Simulation results. |
+
+## Prototype UI (phase 2)
+
+Portrait, touch-first, max 520 px wide. Runs the real engine: a whole 3-act climb on the phase 1 linear node list, saved to `localStorage` after every action.
+
+- **Combat.** Tap a card to raise it (keywords explained above it), then tap Play or an enemy; or drag a card onto an enemy. Riders show as a toggle, on by default when Charge covers them and off when Gloam would pay HP. Gated cards show a lock and offer Channel. Enemy intents show net numbers; the hero bar shows incoming damage and how much gets through Block and Vigil Charge. Charge orbs show what each Hour's quirk will do at end of turn.
+- **Run screens.** Pair choice (two of the five Hours, with the pair's signature card), card rewards with Attunement preview, Peddler (buy, burn a card), Hearth, Wayside event, end screen.
+- **Assets.** All art is code-generated SVG (cut-paper cards, enemies, backdrops); sounds are synthesized with Web Audio; fonts are Fraunces and Inter (SIL OFL, via Fontsource). No third-party images or audio.
 
 ## Rules implemented
 
