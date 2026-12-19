@@ -8,6 +8,7 @@
 import { computeAttunement, nextHighWater, shortfall } from './attunement.js';
 import { getCard, type Encounter } from './content.js';
 import { createCombat, step as combatStep } from './combat.js';
+import { generateMap, MAP_FLOORS, type ActMap } from './map.js';
 import { deriveSeed, int, pick, shuffle, weighted } from './rng.js';
 import type { Ctx } from './rules.js';
 import type { CardDef, ColorMap, CombatAction, CombatState, CombatStats, Rarity } from './types.js';
@@ -38,14 +39,14 @@ export interface RunState {
   starterId: string;
   colors: string[];
   act: 1 | 2 | 3;
-  /** Index into `nodes` of the current node. */
+  /** Floor of the current room in this act (0-based); -1 before the first room. */
   nodeIndex: number;
+  /** Room types visited this act, one per floor so far. */
   nodes: NodeType[];
-  /**
-   * In the 'path' phase: positions in `nodes` the player can go to next, one per
-   * door. Door 0 is always `nodeIndex` itself. Absent in saves from older builds.
-   */
-  doors?: number[];
+  /** This act's branching map. */
+  map: ActMap;
+  /** Map id of the current room; -1 before the first room. */
+  mapPos: number;
   phase: RunPhase;
   hp: number;
   maxHp: number;
@@ -75,7 +76,7 @@ export type RunAction =
   | { type: 'leaveShop' }
   | { type: 'attune'; color: string }
   | { type: 'rest' }
-  | { type: 'door'; index: number }
+  | { type: 'move'; node: number }
   | { type: 'event'; choice: 'gold' } | { type: 'event'; choice: 'remove'; deckIndex: number };
 
 // Tunables for the run economy. Kept here, not in Rules, until the simulator
@@ -112,9 +113,11 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): R
     starterId: starter.id,
     colors: [...starter.colors],
     act: 1,
-    nodeIndex: 0,
+    nodeIndex: -1,
     nodes: [],
-    phase: 'combat',
+    map: { nodes: [], boss: -1 },
+    mapPos: -1,
+    phase: 'path',
     hp: ctx.rules.playerMaxHp,
     maxHp: ctx.rules.playerMaxHp,
     maxEnergy: ctx.rules.baseEnergy,
@@ -140,21 +143,25 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): R
   };
   for (const id of run.deck) for (const c of getCard(ctx.content, id).colors) run.baseline[c] = (run.baseline[c] ?? 0) + 1;
   run.highWater = nextHighWater(run.deck, ctx.content, {});
-  run.nodes = buildAct(run);
-  enterNode(run, ctx);
+  startAct(run);
   return run;
 }
 
-/** 15 nodes: 3 fights, 10 shuffled, a rest, then the boss. */
-function buildAct(run: RunState): NodeType[] {
-  const middle: NodeType[] = ['fight', 'fight', 'fight', 'fight', 'elite', 'elite', 'shop', 'rest', 'event', 'cache'];
-  shuffle(run, middle);
-  // Keep elites out of the first middle slot so act 1 starts gently.
-  if (middle[0] === 'elite') {
-    const k = middle.findIndex((n) => n !== 'elite');
-    [middle[0], middle[k]] = [middle[k] as NodeType, 'elite'];
-  }
-  return ['fight', 'fight', 'fight', ...middle, 'rest', 'boss'];
+/** Rooms in an act, counting the boss. */
+export const ACT_LENGTH = MAP_FLOORS + 1;
+
+function startAct(run: RunState) {
+  run.map = generateMap(run);
+  run.nodes = [];
+  run.nodeIndex = -1;
+  run.mapPos = -1;
+  run.phase = 'path';
+}
+
+/** Map ids the player can move to next. */
+export function mapChoices(run: RunState): number[] {
+  if (run.mapPos < 0) return run.map.nodes.filter((n) => n.floor === 0).map((n) => n.id);
+  return run.map.nodes[run.mapPos]?.next ?? [];
 }
 
 export function attunementNow(run: RunState, ctx: Ctx, deck: readonly string[] = run.deck): ColorMap {
@@ -264,14 +271,13 @@ export function stepRun(run: RunState, ctx: Ctx, action: RunAction): void {
       run.colors.push(action.color);
       return;
     }
-    case 'door': {
-      if (run.phase !== 'path' || !run.doors) throw new Error('no doors to choose');
-      const pos = run.doors[action.index];
-      if (pos === undefined) throw new Error(`no door ${action.index}`);
-      // Choosing a later node swaps it forward, so the act keeps the same set of nodes.
-      const i = run.nodeIndex;
-      [run.nodes[i], run.nodes[pos]] = [run.nodes[pos] as NodeType, run.nodes[i] as NodeType];
-      run.doors = [];
+    case 'move': {
+      if (run.phase !== 'path') throw new Error('not choosing a room');
+      if (!mapChoices(run).includes(action.node)) throw new Error(`room ${action.node} not reachable`);
+      const room = run.map.nodes[action.node]!;
+      run.mapPos = room.id;
+      run.nodeIndex = room.floor;
+      run.nodes.push(room.type);
       return enterNode(run, ctx);
     }
     case 'rest':
@@ -360,45 +366,14 @@ function afterReward(run: RunState, ctx: Ctx) {
     }
     run.act = (run.act + 1) as 2 | 3;
     run.hp = Math.min(run.maxHp, run.hp + Math.round((run.maxHp - run.hp) * ECONOMY.actHealPct));
-    run.nodes = buildAct(run);
-    run.nodeIndex = 0;
-    return enterNode(run, ctx);
+    return startAct(run);
   }
   advance(run, ctx);
 }
 
-function advance(run: RunState, ctx: Ctx) {
-  run.nodeIndex++;
-  if (run.nodeIndex >= run.nodes.length) throw new Error('ran off the end of the act');
-  const doors = doorsAt(run);
-  if (doors.length > 1) {
-    run.doors = doors;
-    run.phase = 'path';
-    return;
-  }
-  enterNode(run, ctx);
-}
-
-/** First and last index of the shuffled middle of an act, where the player picks doors. */
-export const DOOR_SPAN = { first: 3, fromEnd: 2, max: 3 } as const;
-
-/**
- * Doors before the current node: the planned node plus up to two later middle
- * nodes of other types, nearest first. One type left means no choice.
- */
-export function doorsAt(run: RunState): number[] {
-  const i = run.nodeIndex;
-  const last = run.nodes.length - 1 - DOOR_SPAN.fromEnd;
-  if (i < DOOR_SPAN.first || i > last) return [];
-  const out: number[] = [i];
-  const seen = new Set<NodeType>([run.nodes[i] as NodeType]);
-  for (let j = i + 1; j <= last && out.length < DOOR_SPAN.max; j++) {
-    const t = run.nodes[j] as NodeType;
-    if (seen.has(t)) continue;
-    seen.add(t);
-    out.push(j);
-  }
-  return out;
+function advance(run: RunState, _ctx: Ctx) {
+  if (currentNode(run) === 'boss') throw new Error('ran off the end of the act');
+  run.phase = 'path';
 }
 
 /** Cards that can appear as rewards or in shops. */

@@ -29,6 +29,8 @@ export function loadRun(): RunState | null {
     if (!raw) return null;
     const f = JSON.parse(raw) as SaveFile;
     if (f.v !== SAVE_VERSION) return null;
+    // Saves from before the act map have no map to continue on.
+    if (!f.run.map?.nodes?.length) return null;
     // Content can change between builds; drop saves that reference missing cards.
     for (const id of f.run.deck) getCard(CONTENT, id);
     if (f.run.phase === 'won' || f.run.phase === 'lost') return null;

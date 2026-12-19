@@ -19,7 +19,7 @@ import type { Ctx } from '../engine/rules.js';
 import { attunePrice, attunementNow, type RunAction, type RunState } from '../engine/run.js';
 import type { CardDef } from '../engine/types.js';
 import { CARD_VALUES } from './cardValues.js';
-import { removalTarget } from './draftBot.js';
+import { chooseRoom, removalTarget } from './draftBot.js';
 
 export type ColorPlan = 'pair' | 'mono' | 'tri' | 'open';
 
@@ -133,8 +133,8 @@ export function labRunAction(run: RunState, ctx: Ctx, bot: ColorBot): RunAction 
       return { type: 'leaveShop' };
     }
     case 'path':
-      // Same as the draft bot: take the first door, so rule sets see the same map.
-      return { type: 'door', index: 0 };
+      // Same routing as the draft bot, so every rule set walks the same kind of map.
+      return { type: 'move', node: chooseRoom(run) };
     case 'rest':
       return { type: 'rest' };
     case 'event': {
