@@ -278,7 +278,7 @@ describe('Keywords', () => {
     const s = setup(ctx, { hand: ['vigil_lantern_guard'], attunement: { vigil: 1 }, enemies: ['dummy_idle'] });
     play(s, ctx, 'vigil_lantern_guard');
     step(s, ctx, { type: 'endTurn' });
-    expect(s.player.block).toBe(6); // 1 Vigil Charge converts to nothing
+    expect(s.player.block).toBe(7); // 1 Vigil Charge converts to nothing
     step(s, ctx, { type: 'endTurn' });
     expect(s.player.block).toBe(0);
   });
