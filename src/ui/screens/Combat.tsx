@@ -19,6 +19,7 @@ import {
 import { isTargeted } from '../../engine/content.js';
 import type { CardInstance, CombatAction, CombatState, EnemyState, Fighter, StatusId } from '../../engine/types.js';
 import { buzz, sfx } from '../audio.js';
+import { speedFactor } from '../speed.js';
 import { Backdrop, Lamplighter } from '../components/Backdrop.js';
 import { CardView } from '../components/Card.js';
 import { EnemyArt } from '../components/EnemyArt.js';
@@ -29,7 +30,7 @@ import { Sheet } from '../components/Sheet.js';
 
 const REDUCED = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Timing scale: sequences collapse when the player asks for reduced motion. */
-const T = (ms: number) => (REDUCED ? Math.min(ms, 60) : ms);
+const T = (ms: number) => (REDUCED ? Math.min(ms, 60) : ms * speedFactor());
 const wait = (ms: number) => new Promise((r) => setTimeout(r, T(ms)));
 
 /** Gap between cards dealt from the draw pile, and one card's flight. */
@@ -40,7 +41,7 @@ const SHUFFLE_DUR = 620;
 /** Runs a Web Animation unless the player asked for reduced motion. */
 function animate(el: Element | null | undefined, frames: Keyframe[], opts: KeyframeAnimationOptions) {
   if (!el || REDUCED || !('animate' in el)) return;
-  el.animate(frames, opts);
+  el.animate(frames, { ...opts, duration: T(Number(opts.duration ?? 0)), delay: T(Number(opts.delay ?? 0)) });
 }
 
 const SHAKE: Keyframe[] = [
@@ -98,7 +99,7 @@ function useFloaters(f: Pick<Fighter, 'hp' | 'block' | 'maxHp'>, onHurt?: (n: nu
     if (add.length) {
       setItems((xs) => [...xs, ...add]);
       const ids = add.map((a) => a.id);
-      setTimeout(() => setItems((xs) => xs.filter((x) => !ids.includes(x.id))), 1100);
+      setTimeout(() => setItems((xs) => xs.filter((x) => !ids.includes(x.id))), T(1100));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.hp, f.block]);
@@ -851,7 +852,7 @@ function GhostCard({ g }: { g: Ghost }) {
       el.style.opacity = '0';
       return;
     }
-    el.animate(g.frames, { duration: g.dur, delay: g.delay, easing: g.easing, fill: 'both' });
+    el.animate(g.frames, { duration: T(g.dur), delay: T(g.delay), easing: g.easing, fill: 'both' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (

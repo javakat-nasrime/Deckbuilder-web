@@ -9,14 +9,14 @@
 .hand-card {
   left: 0;
   transition:
-    transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1),
-    opacity 0.2s;
+    transform calc(0.2s * var(--spd, 1)) cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity calc(0.2s * var(--spd, 1));
   animation: none;
   will-change: transform;
 }
 /* Drawn cards fly from the draw pile, flip-spin into place and land with a small overshoot. */
 .hand-card.drawing {
-  animation: draw-in 0.42s cubic-bezier(0.2, 0.75, 0.3, 1.15) var(--dd, 0ms) both;
+  animation: draw-in calc(0.42s * var(--spd, 1)) cubic-bezier(0.2, 0.75, 0.3, 1.15) var(--dd, 0ms) both;
 }
 @keyframes draw-in {
   0% {
@@ -66,7 +66,7 @@
 }
 .pile-n {
   display: inline-block;
-  animation: count-pop 0.22s ease-out;
+  animation: count-pop calc(0.22s * var(--spd, 1)) ease-out;
 }
 @keyframes count-pop {
   0% {
@@ -76,7 +76,7 @@
 }
 .pile.draw.shuffle-0,
 .pile.draw.shuffle-1 {
-  animation: pile-riffle 0.6s ease-in-out;
+  animation: pile-riffle calc(0.6s * var(--spd, 1)) ease-in-out;
 }
 .pile.draw.shuffle-1 {
   animation-name: pile-riffle-b;
@@ -121,7 +121,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
-  animation: tag-pop 0.9s ease-out forwards;
+  animation: tag-pop calc(0.9s * var(--spd, 1)) ease-out forwards;
 }
 @keyframes tag-pop {
   0% {
@@ -148,11 +148,11 @@
 /* ---- Energy: number punches on spend, lantern flares on refill ---- */
 .e-num {
   display: inline-block;
-  animation: count-pop 0.22s ease-out;
+  animation: count-pop calc(0.22s * var(--spd, 1)) ease-out;
 }
 .energy.refill-0,
 .energy.refill-1 {
-  animation: energy-refill 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: energy-refill calc(0.5s * var(--spd, 1)) cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .energy.refill-1 {
   animation-name: energy-refill-b;
@@ -182,7 +182,7 @@
 
 /* ---- End turn: nothing playable, so the button pulses ---- */
 .end-turn.stuck {
-  animation: end-pulse 1.1s ease-in-out infinite;
+  animation: end-pulse calc(1.1s * var(--spd, 1)) ease-in-out infinite;
 }
 @keyframes end-pulse {
   50% {
@@ -216,10 +216,10 @@
   border-bottom: 4px solid var(--tb);
   transform: skewY(-4deg);
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.6);
-  animation: tb-band 1s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+  animation: tb-band calc(1s * var(--spd, 1)) cubic-bezier(0.7, 0, 0.3, 1) forwards;
 }
 .turn-banner.player .tb-band {
-  animation-duration: 1.1s;
+  animation-duration: calc(1.1s * var(--spd, 1));
 }
 @keyframes tb-band {
   0% {
@@ -251,10 +251,10 @@
     -1px -1px 0 #000,
     1px -1px 0 #000,
     -1px 1px 0 #000;
-  animation: tb-text 1s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  animation: tb-text calc(1s * var(--spd, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
 }
 .turn-banner.player .tb-text {
-  animation-duration: 1.1s;
+  animation-duration: calc(1.1s * var(--spd, 1));
 }
 @keyframes tb-text {
   0% {
@@ -288,22 +288,22 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--text);
-  animation: tb-text 1.1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.05s both;
+  animation: tb-text calc(1.1s * var(--spd, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc(0.05s * var(--spd, 1)) both;
 }
 
 /* ---- Fighters ---- */
 /* Combat start: enemies step in from the right, the Lamplighter from the left. */
 .combat .enemy {
-  animation: enter-r 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: enter-r calc(0.5s * var(--spd, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 .combat .enemy:nth-child(2) {
-  animation-delay: 0.08s;
+  animation-delay: calc(0.08s * var(--spd, 1));
 }
 .combat .enemy:nth-child(3) {
-  animation-delay: 0.16s;
+  animation-delay: calc(0.16s * var(--spd, 1));
 }
 .combat .enemy:nth-child(4) {
-  animation-delay: 0.24s;
+  animation-delay: calc(0.24s * var(--spd, 1));
 }
 @keyframes enter-r {
   0% {
@@ -312,7 +312,7 @@
   }
 }
 .combat .hero {
-  animation: enter-l 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  animation: enter-l calc(0.5s * var(--spd, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both;
 }
 @keyframes enter-l {
   0% {
@@ -322,7 +322,7 @@
 }
 /* Attack: wind up back, then lunge toward the Lamplighter (left). */
 .enemy.lunge .enemy-body {
-  animation: lunge-l 0.42s cubic-bezier(0.5, 0, 0.3, 1);
+  animation: lunge-l calc(0.42s * var(--spd, 1)) cubic-bezier(0.5, 0, 0.3, 1);
 }
 @keyframes lunge-l {
   0% {
@@ -340,7 +340,7 @@
 }
 /* Non-attack move (Block, buffs): a short flex. */
 .enemy.flex .enemy-body {
-  animation: flex-up 0.4s ease-out;
+  animation: flex-up calc(0.4s * var(--spd, 1)) ease-out;
 }
 @keyframes flex-up {
   40% {
@@ -352,7 +352,7 @@
   opacity: 1;
   transform: none;
   filter: none;
-  animation: die 0.7s ease-in forwards;
+  animation: die calc(0.7s * var(--spd, 1)) ease-in forwards;
 }
 @keyframes die {
   0% {
@@ -376,7 +376,7 @@
 }
 /* Block badge snaps in when Block changes. */
 .block-badge {
-  animation: badge-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: badge-pop calc(0.25s * var(--spd, 1)) cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 @keyframes badge-pop {
   0% {
@@ -384,7 +384,7 @@
   }
 }
 .status {
-  animation: badge-pop 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: badge-pop calc(0.25s * var(--spd, 1)) cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 /* ---- HP: fill scales; a bone trail lags behind so the chunk you lost stays readable ---- */
@@ -394,13 +394,13 @@
   transform-origin: 0 50%;
 }
 .hp-fill {
-  transition: transform 0.18s ease-out;
+  transition: transform calc(0.18s * var(--spd, 1)) ease-out;
 }
 .hp-trail {
   position: absolute;
   inset: 0 auto 0 0;
   background: var(--bone);
-  transition: transform 0.45s ease-in 0.35s;
+  transition: transform calc(0.45s * var(--spd, 1)) ease-in calc(0.35s * var(--spd, 1));
 }
 
 /* ---- Hit numbers: comic punch, drift up ---- */
@@ -414,7 +414,7 @@
     -1px -1px 0 #000,
     1px -1px 0 #000,
     -1px 1px 0 #000;
-  animation: punch-up 1s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+  animation: punch-up calc(1s * var(--spd, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
 }
 .floater.dmg {
   color: #fff;
@@ -462,7 +462,7 @@
   border: 2px solid #000;
   box-shadow: 0 0 0 2px var(--amber);
   transform-origin: 50% 50%;
-  animation: slash 0.32s ease-out forwards;
+  animation: slash calc(0.32s * var(--spd, 1)) ease-out forwards;
 }
 @keyframes slash {
   0% {
@@ -489,4 +489,50 @@
 .combat.frozen .enemy:not(.dead),
 .combat.frozen .hero {
   animation: none;
+}
+
+/* Older combat animations from styles.css, on the same speed setting. */
+.wisps.strike .wisp {
+  animation-duration: calc(0.38s * var(--spd, 1));
+}
+.enemy.targetable .enemy-body::after {
+  animation-duration: calc(1s * var(--spd, 1));
+}
+
+/* ---- Menu: animation speed picker ---- */
+.menu-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.menu-label {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.seg-btn {
+  min-height: 44px;
+  background: var(--sec);
+  border: 1.5px solid var(--sec-edge);
+  color: var(--text);
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.seg-btn.on {
+  background: var(--amber);
+  border-color: #000;
+  color: #0b0809;
+  box-shadow: 3px 3px 0 #000;
 }
