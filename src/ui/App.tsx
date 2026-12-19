@@ -6,6 +6,7 @@ import { CoinIcon, DeckIcon, HeartIcon, MenuIcon, SoundIcon } from './components
 import { Sheet } from './components/Sheet.js';
 import { ACT_NAMES, applyRun, loadRun, newRun, NODE_LABEL, saveRun } from './game.js';
 import { Combat } from './screens/Combat.js';
+import { Doors } from './screens/Doors.js';
 import { DeckSheet, EndScreen, PairSelect, PathSheet, Rest, Reward, Shop, Title, Wayside } from './screens/Screens.js';
 
 type Screen = 'title' | 'pair' | 'run';
@@ -126,6 +127,8 @@ export function App() {
         onLeave={() => dispatch({ type: 'leaveShop' })}
       />
     );
+  } else if (run.phase === 'path') {
+    body = <Doors run={run} onPick={(i) => dispatch({ type: 'door', index: i })} />;
   } else if (run.phase === 'rest') {
     body = <Rest run={run} onRest={() => dispatch({ type: 'rest' })} />;
   } else if (run.phase === 'event') {
@@ -148,7 +151,7 @@ export function App() {
           <button className="tb-path" onClick={() => setSheet('path')}>
             <span className="tb-act">Act {run.act}</span>
             <span className="tb-node">
-              {NODE_LABEL[run.nodes[run.nodeIndex] ?? 'fight']} {run.nodeIndex + 1}/{run.nodes.length}
+              {run.phase === 'path' ? 'Doors' : NODE_LABEL[run.nodes[run.nodeIndex] ?? 'fight']} {run.nodeIndex + 1}/{run.nodes.length}
             </span>
           </button>
           <button className="tb-btn" onClick={() => setSheet('deck')} aria-label="Deck">
