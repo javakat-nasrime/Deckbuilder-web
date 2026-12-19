@@ -1,0 +1,19 @@
+{
+  "name": "deckbuilder-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web roguelike deckbuilder: rules engine, content and balance simulator",
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sim": "tsx src/sim/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.0"
+  }
+}
