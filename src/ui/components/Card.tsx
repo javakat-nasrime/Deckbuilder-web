@@ -59,7 +59,7 @@ export const CardView = memo(function CardView({ c, att, energy, riderReady, dim
           {TYPE_LABEL[c.type]}
           {c.rarity === 'rare' ? ' · Rare' : ''}
         </div>
-        <div className="card-text">
+        <div className={`card-text ${c.text.length > 70 ? 'long' : ''}`}>
           <CardText c={c} riderReady={riderReady} />
         </div>
       </div>

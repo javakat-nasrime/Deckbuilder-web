@@ -5,21 +5,21 @@ import { HourGlyph } from './components/Icons.js';
 import { colorHex } from './game.js';
 
 export const KEYWORDS: Record<string, string> = {
-  Wisp: 'Ally. Hits the front enemy for its power at end of turn. HP equals power. Max 3; extra summons grow the weakest.',
-  Grow: 'Gains N power at the start of your turn.',
-  Streak: 'Bonus if this is your Nth card or later this turn.',
-  Exposed: 'Takes 50% more damage from attacks, Wisps and Riposte. Lasts N turns.',
-  Toll: 'Costs N HP to play. Unplayable at N HP or less.',
-  Fade: 'Removed until the fight ends.',
-  Wither: 'Loses N HP at end of turn, ignoring Block. N then drops by 1.',
-  Foresee: 'Look at the top N cards. Discard any and reorder the rest.',
-  Hold: 'Not discarded at end of turn.',
-  Stall: 'Enemy skips its next action. Steadfast enemies (elites, bosses) deal half damage instead.',
-  Ward: 'Keep your Block next turn.',
-  Riposte: 'Until your next turn, deal N to each enemy that hits you.',
-  Chorus: "Bonus if you played N colors this turn. Colorless cards don't count.",
-  Block: 'Prevents damage until the start of your next turn.',
-  Power: 'Lasts the rest of the fight.',
+  Wisp: "Ally with HP equal to its power. At end of turn, deals its power as damage to the front enemy. Max 3; extra summons grow the weakest.",
+  Grow: "At the start of your turn, this Wisp gains N power.",
+  Streak: "Bonus if this is at least your Nth card played this turn.",
+  Exposed: "Exposed enemies take 50% more damage from attacks, Wisps and Riposte.",
+  Toll: "Lose N HP to play this. Can't be played at N HP or less.",
+  Fade: "Removed until end of combat.",
+  Wither: "Withered enemies lose N HP at the end of their turn, ignoring Block. Then Wither is reduced by 1.",
+  Foresee: "Look at the top N cards of your draw pile. Discard any of them, then put the rest back in any order.",
+  Hold: "This card is not discarded at end of turn.",
+  Stall: "The enemy skips its next action. Steadfast enemies (elites and bosses) deal half damage instead.",
+  Ward: "Your Block is not removed at the start of your next turn.",
+  Riposte: "Until your next turn, whenever you are attacked, deal N damage back.",
+  Chorus: "Bonus if you played cards of N or more colors this turn. Colorless cards don't count.",
+  Block: "Until your next turn, prevents damage.",
+  Power: "Lasts until end of combat.",
 };
 
 const KW_RE = /\b(Wisps?|Grow|Streak|Exposed|Toll|Fade|Wither|Foresee|Hold|Stall|Ward|Riposte|Chorus|Block)\b/g;
