@@ -70,8 +70,9 @@ export const CardView = memo(function CardView({ c, att, energy, riderReady, dim
           <div className="gives">
             {pips.map(([col, v]) => (
               <span key={col} className="give" style={{ ['--rc' as string]: colorHex(col) }}>
-                <HourGlyph hour={col} size={9} color={colorHex(col)} />+{v}
-                {pips.length === 1 ? ` ${colorDef(col)?.name ?? ''}` : ''}
+                +{v}
+                <HourGlyph hour={col} size={12} color={colorHex(col)} />
+                <span className="sr-only">{colorDef(col)?.name}</span>
               </span>
             ))}
           </div>

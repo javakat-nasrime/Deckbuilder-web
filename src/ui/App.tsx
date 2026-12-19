@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ACT_LENGTH, type RunAction, type RunState } from '../engine/run.js';
 import type { CombatAction, CombatState } from '../engine/types.js';
 import { isMuted, setMuted, sfx } from './audio.js';
+import { getSpeed, setSpeed, SPEED_LABEL, SPEEDS } from './speed.js';
 import { CoinIcon, DeckIcon, HeartIcon, MenuIcon, SoundIcon } from './components/Icons.js';
 import { Sheet } from './components/Sheet.js';
 import { ACT_NAMES, applyRun, loadRun, newRun, NODE_LABEL, saveRun } from './game.js';
@@ -32,6 +33,7 @@ export function App() {
   const [goldGain, setGoldGain] = useState(0);
   const [sheet, setSheet] = useState<'deck' | 'menu' | 'path' | null>(null);
   const [muted, setMutedState] = useState(isMuted());
+  const [speed, setSpeedState] = useState(getSpeed());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => saveRun(run), [run]);
@@ -178,6 +180,26 @@ export function App() {
             >
               <SoundIcon size={16} on={!muted} /> Sound {muted ? 'off' : 'on'}
             </button>
+            <div className="menu-row" role="radiogroup" aria-label="Animation speed">
+              <span className="menu-label">Animation speed</span>
+              <div className="seg">
+                {SPEEDS.map((sp) => (
+                  <button
+                    key={sp}
+                    role="radio"
+                    aria-checked={speed === sp}
+                    className={`seg-btn ${speed === sp ? 'on' : ''}`}
+                    onClick={() => {
+                      setSpeed(sp);
+                      setSpeedState(sp);
+                      sfx.tap();
+                    }}
+                  >
+                    {SPEED_LABEL[sp]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <button className="btn wide" onClick={() => (setSheet(null), setScreen('title'))}>
               Save & quit
             </button>
