@@ -90,6 +90,61 @@ describe('Charge and riders', () => {
     expect(s.charge.midnight).toBe(1);
   });
 
+  it('Noon converts 4 leftover Charge to 2 damage; Vigil converts 3 to 1 Block', () => {
+    const ctx = ctxWith();
+    const s = setup(ctx, { hand: ['noon_sunglint', 'noon_sunglint', 'noon_quickstep', 'noon_quickstep'], attunement: { noon: 1 }, enemies: ['dummy_idle'] });
+    for (let i = 0; i < 2; i++) play(s, ctx, 'noon_sunglint');
+    for (let i = 0; i < 2; i++) play(s, ctx, 'noon_quickstep');
+    expect(s.charge.noon).toBe(4);
+    const before = enemy(s).hp;
+    step(s, ctx, { type: 'endTurn' });
+    expect(before - enemy(s).hp).toBe(2);
+    const v = setup(ctx, { hand: ['vigil_lanternswing', 'vigil_lanternswing', 'vigil_lanternswing'], hp: 50 });
+    for (let i = 0; i < 3; i++) play(v, ctx, 'vigil_lanternswing');
+    step(v, ctx, { type: 'endTurn' });
+    expect(v.player.hp).toBe(41); // 10 damage - 1 Block from 3 Vigil Charge
+  });
+
+  it('Midnight Charge carries over and caps at 6', () => {
+    const ctx = ctxWith();
+    const s = setup(ctx, { hand: ['prism_borrowed_light'], enemies: ['dummy_idle'], energy: 9 });
+    s.charge.midnight = 5;
+    play(s, ctx, 'prism_borrowed_light');
+    expect(s.charge.midnight).toBe(6);
+    s.hand = [{ uid: 900, defId: 'midnight_nightcloak' }];
+    play(s, ctx, 'midnight_nightcloak');
+    expect(s.charge.midnight).toBe(6);
+    step(s, ctx, { type: 'endTurn' });
+    expect(s.charge.midnight).toBe(6);
+  });
+
+  it('gold cards give 1 Charge of each color; colorless cards give none', () => {
+    const ctx = ctxWith();
+    const s = setup(ctx, { hand: ['gold_noon_vigil', 'prism_lantern'], attunement: { noon: 3, vigil: 3 } });
+    play(s, ctx, 'gold_noon_vigil');
+    expect(s.charge).toEqual({ noon: 1, vigil: 1 });
+    play(s, ctx, 'prism_lantern');
+    expect(s.charge).toEqual({ noon: 1, vigil: 1 });
+  });
+
+  it('Gloam HP payment is refused when it would be lethal', () => {
+    const ctx = ctxWith();
+    const s = setup(ctx, { hand: ['gloam_lengthening_shadow'], attunement: { gloam: 2 }, hp: 4 });
+    expect(() => play(s, ctx, 'gloam_lengthening_shadow', { useCharge: true })).toThrow();
+  });
+
+  it('Dawn Charge from Wisps at turn start can pay a rider that turn', () => {
+    const ctx = ctxWith();
+    const s = setup(ctx, { hand: ['dawn_sparrow_song', 'dawn_first_light'], attunement: { dawn: 2 }, enemies: ['dummy_idle'], energy: 5 });
+    play(s, ctx, 'dawn_sparrow_song');
+    play(s, ctx, 'dawn_first_light');
+    step(s, ctx, { type: 'endTurn' });
+    expect(s.charge.dawn).toBe(2); // 2 Wisps
+    s.hand = [{ uid: 901, defId: 'dawn_first_light' }];
+    play(s, ctx, 'dawn_first_light', { useCharge: true });
+    expect(s.wisps.at(-1)?.grow).toBe(1);
+  });
+
   it('Vigil Charge Block lands before the enemy attacks', () => {
     const ctx = ctxWith();
     const s = setup(ctx, { hand: ['vigil_lanternswing', 'vigil_lanternswing'], hp: 50 });

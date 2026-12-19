@@ -848,7 +848,7 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
     return (
       <Sheet title={`${cd?.name} Charge: ${s.charge[info.color] ?? 0}`} subtitle={cd?.fantasy} onClose={onClose}>
         <div className="info-block">
-          <p>Each {cd?.name} card you play gives 1 Charge. Riders spend it. Empties at end of turn.</p>
+          <p>Each {cd?.name} card you play gives 1 Charge. Riders spend it. {cd?.quirk === 'chargePersists' ? 'Kept between turns.' : 'Empties at end of turn.'}</p>
         </div>
         {cd && (
           <div className="info-block">
