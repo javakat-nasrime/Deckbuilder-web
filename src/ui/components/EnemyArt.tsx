@@ -4,8 +4,7 @@
  */
 import { memo, type ReactNode } from 'react';
 
-const BODY = '#070b1a';
-const EDGE = '#232c55';
+const BODY = '#16111c';
 
 /** Eye color per enemy: the Hour it pressures (see content/enemies.ts). */
 export const ENEMY_EYE: Record<string, string> = {
@@ -89,7 +88,7 @@ function Shape({ id, eye }: { id: string; eye: string }): ReactNode {
       return (
         <>
           <ellipse cx="60" cy="78" rx="40" ry="28" />
-          <path d="M60 50 V106" stroke={EDGE} strokeWidth="1.5" />
+          <path d="M60 50 V106" stroke="#000" strokeWidth="1.5" />
           <ellipse cx="60" cy="50" rx="16" ry="12" />
           <path d="M50 42 C44 30 38 26 30 26 M70 42 C76 30 82 26 90 26" stroke={BODY} strokeWidth="3" fill="none" />
           {[0, 1, 2].map((i) => (
@@ -162,7 +161,7 @@ function Shape({ id, eye }: { id: string; eye: string }): ReactNode {
             <rect x="-5" y="6" width="10" height="12" fill={BODY} stroke={eye} strokeOpacity="0.4" />
             <path d="M0 9 c-2 3 -2 5 0 7 c2 -2 2 -4 0 -7z" fill={eye} opacity="0.8" />
           </g>
-          <path d="M102 72 l10 -14 l2 2 l-8 14z" fill={EDGE} />
+          <path d="M102 72 l10 -14 l2 2 l-8 14z" fill="#000" />
           <Eye x={53} y={32} r={2.4} c={eye} />
           <Eye x={67} y={32} r={2.4} c={eye} />
         </>
@@ -190,7 +189,7 @@ function Shape({ id, eye }: { id: string; eye: string }): ReactNode {
           <path d="M44 66 C44 56 76 56 76 66 L80 96 H40 Z" fill={BODY} stroke={eye} strokeOpacity="0.45" strokeWidth="2" />
           <circle cx="60" cy="98" r="4" fill={eye} opacity="0.6" />
           <path d="M60 52 V58" stroke={eye} strokeOpacity="0.45" strokeWidth="2" />
-          <path d="M18 70 Q60 84 102 70" stroke={EDGE} strokeWidth="2" fill="none" />
+          <path d="M18 70 Q60 84 102 70" stroke="#000" strokeWidth="2" fill="none" />
           <Eye x={34} y={41} r={5} c={eye} />
           <Eye x={86} y={41} r={5} c={eye} />
         </>
@@ -245,7 +244,14 @@ export const EnemyArt = memo(function EnemyArt({ id }: { id: string }) {
   return (
     <svg className="enemy-art" viewBox="0 0 120 120" aria-hidden="true">
       <ellipse cx="60" cy="112" rx="44" ry="6" fill="#000" opacity="0.35" />
-      <g fill={BODY} stroke={EDGE} strokeWidth="1.2" strokeLinejoin="round" filter="url(#paper-shadow)">
+      {/* Comic noir: lantern rim from the lower left, the enemy's own Hour light from behind. */}
+      <g className="rim-layer" style={{ ['--rim' as string]: '#ffb21e' }} transform="translate(-2.2 1.6)">
+        <Shape id={id} eye={eye} />
+      </g>
+      <g className="rim-layer" style={{ ['--rim' as string]: eye }} transform="translate(2.4 -2)">
+        <Shape id={id} eye={eye} />
+      </g>
+      <g fill={BODY} stroke="#000" strokeWidth="2.4" strokeLinejoin="round">
         <Shape id={id} eye={eye} />
       </g>
     </svg>

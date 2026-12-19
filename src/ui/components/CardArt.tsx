@@ -249,30 +249,18 @@ export const CardArt = memo(function CardArt({ c }: { c: CardDef }) {
   const glowY = 14 + r() * 12;
   const motif = motifOf(c);
   const stars = Array.from({ length: 6 }, () => [r() * 100, r() * 30, 0.4 + r() * 0.8] as const);
+  void sky1; void sky2; void glowX; void glowY; void stars; void gid;
   return (
     <svg className="card-art" viewBox="0 0 100 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2={c.colors.length > 1 ? '1' : '0'} y2="1">
-          <stop offset="0" stopColor={sky1} />
-          <stop offset="1" stopColor={sky2} />
-        </linearGradient>
-        <radialGradient id={`${gid}-g`}>
-          <stop offset="0" stopColor="#fffbe8" stopOpacity="0.95" />
-          <stop offset="0.4" stopColor={mix(base, '#ffffff', 0.6)} stopOpacity="0.6" />
-          <stop offset="1" stopColor={base} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="100" height="64" fill={`url(#${gid})`} />
-      {stars.map(([x, y, s], i) => (
-        <circle key={i} cx={x} cy={y} r={s} fill="#fff" opacity="0.7" />
-      ))}
-      <circle cx={glowX} cy={glowY} r="22" fill={`url(#${gid}-g)`} />
-      <path d={hills(r, 40, 8)} fill={mix(base, '#0F1630', 0.55)} filter="url(#paper-shadow)" />
-      <g filter="url(#paper-shadow)">
-        <MotifShape m={motif} glow={mix(base, '#ffffff', 0.45)} />
+      <rect width="100" height="64" fill="#07050a" />
+      <path d={`M0 64 L0 ${40 + r() * 10} L${30 + r() * 30} ${18 + r() * 10} L100 ${44 + r() * 8} L100 64Z`} fill={base} opacity="0.2" />
+      <path d={hills(r, 54, 5)} fill="#000" />
+      <g className="rim-layer" style={{ ['--rim' as string]: base }} transform="translate(1.8 -1.4)">
+        <MotifShape m={motif} glow={base} />
       </g>
-      <path d={hills(r, 52, 6)} fill={mix(second, '#0F1630', 0.72)} filter="url(#paper-shadow)" />
-      <path d={hills(r, 60, 4)} fill="#0b1024" />
+      <g className="motif-ink">
+        <MotifShape m={motif} glow={mix(base, '#ffffff', 0.35)} />
+      </g>
     </svg>
   );
 });

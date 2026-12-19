@@ -78,7 +78,7 @@ export function PairSelect({ onStart, onBack }: { onStart: (starterId: string) =
         {ctx.content.colors.map((c) => (
           <button key={c.id} className={`hour-pick ${picked.includes(c.id) ? 'on' : ''}`} style={{ ['--hc' as string]: c.hex }} onClick={() => toggle(c.id)}>
             <span className="hp-glyph">
-              <HourGlyph hour={c.id} size={28} color={picked.includes(c.id) ? '#0b1024' : c.hex} />
+              <HourGlyph hour={c.id} size={28} color={c.hex} />
             </span>
             <span className="hp-name">{c.name}</span>
           </button>

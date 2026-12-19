@@ -1,0 +1,646 @@
+/*
+ * Comic noir theme (approved design, round 4c).
+ * Rules:
+ *  - Background is near-black and colourless. Scenery never uses saturated colour.
+ *  - Saturated colour marks only controls, gameplay information and character rim light.
+ *  - Buttons are solid filled shapes. Primary = bright fill + black text. Secondary = dark fill + light border.
+ *  - Cards are the brightest objects on screen (bone face, black ink text).
+ *  - Text contrast: >= 4.5:1 body, >= 3:1 large text and UI (Xbox XAG 102, WCAG 1.4.3 / 1.4.11).
+ * Loaded after styles.css and overrides it.
+ */
+:root {
+  --bg: #07050a;
+  --panel: #0b0809;
+  --line: #2a2236;
+  --text: #efe6d6;
+  --muted: #b4a9c4;
+  --bone: #f1e6cf;
+  --ink: #120c08;
+  --amber: #ffb21e;
+  --magenta: #ff2d6f;
+  --red: #e8142c;
+  --teal: #22e3c4;
+  --sec: #2e2838;
+  --sec-edge: #b4a9c4;
+  --gold: #ffb21e;
+  --serif: 'Cinzel', Georgia, serif;
+  --body: 'Spectral', Georgia, serif;
+  --chamfer: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+html,
+body,
+#root {
+  background: #000;
+  color: var(--text);
+}
+.app {
+  background: var(--bg);
+  font-family: var(--body);
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+/* ---------------------------------------------------------------- buttons */
+.btn {
+  border-radius: 0;
+  clip-path: var(--chamfer);
+  background: var(--sec);
+  border: 2px solid var(--sec-edge);
+  box-shadow: none;
+  color: #f4ead6;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  filter: drop-shadow(0 4px 0 #000);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+  filter: none;
+}
+.btn:disabled {
+  opacity: 1;
+  background: #15111b;
+  border-color: #4a4058;
+  color: #8a8098;
+}
+.btn.play {
+  background: var(--amber);
+  border-color: #000;
+  color: #0b0809;
+  box-shadow: none;
+}
+.btn.play:disabled {
+  background: #3a2e14;
+  color: #b8a888;
+  border-color: #000;
+}
+.btn.ghost {
+  clip-path: none;
+  filter: none;
+  background: none;
+  border: none;
+  border-bottom: 2px solid var(--sec-edge);
+  color: var(--text);
+  min-height: 40px;
+  padding: 6px 4px;
+}
+.btn.danger {
+  border-color: var(--red);
+  color: #ff9a9a;
+}
+
+/* ---------------------------------------------------------------- top bar */
+.topbar {
+  height: 52px;
+  background: #000;
+  border-bottom: 2px solid var(--line);
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 15px;
+}
+.tb-hp {
+  color: #fff;
+}
+.tb-gold {
+  color: var(--amber);
+}
+.tb-act {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.tb-node {
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.tb-path,
+.tb-btn {
+  min-height: 40px;
+}
+.tb-btn {
+  height: 40px;
+  min-width: 44px;
+  border-radius: 0;
+  background: var(--sec);
+  box-shadow: 0 0 0 1.5px var(--sec-edge);
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------- cards */
+.card {
+  border-radius: 0;
+  clip-path: polygon(7% 0, 100% 0, 100% 95%, 93% 100%, 0 100%, 0 5%);
+  padding: 2.6%;
+  background: #000;
+  box-shadow: none;
+  color: var(--ink);
+  filter: drop-shadow(0 3px 0 #000) drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7));
+}
+.card.colorless {
+  background: #000;
+}
+.card-inner {
+  border-radius: 0;
+  clip-path: polygon(6% 0, 100% 0, 100% 95.5%, 94% 100%, 0 100%, 0 4.5%);
+  background: var(--bone);
+  background-image: none;
+}
+.card-head {
+  background: var(--c1);
+  border-bottom: 0.9cqw solid #000;
+  padding: 2.4cqw 3cqw 2.4cqw 2.4cqw;
+  min-height: 17cqw;
+}
+.card.colorless .card-head {
+  /* hard-stop stripes, not a blend */
+  background: linear-gradient(90deg, #ee7fa8 0 20%, #f5c451 20% 40%, #d9553b 40% 60%, #7b7cf0 60% 80%, #3cc2b0 80%);
+}
+.cost {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 72% 100%, 0 100%);
+  background: #0b0809;
+  color: #fff;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 10cqw;
+  line-height: 1;
+  box-shadow: inset 0 0 0 0.9cqw var(--c1);
+}
+.cost.short {
+  background: var(--red);
+  color: #fff;
+}
+.card-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 7.8cqw;
+  letter-spacing: -0.02em;
+  color: #0b0809;
+}
+.art-wrap {
+  border-radius: 0;
+  margin: 3cqw 3cqw 0;
+  box-shadow: 0 0 0 0.9cqw #000;
+  background: #07050a;
+}
+.type-line {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 6.4cqw;
+  letter-spacing: 0.14em;
+  color: #3a2e26;
+}
+.card-text {
+  font-family: var(--body);
+  font-weight: 700;
+  color: #1a120c;
+  font-size: 9cqw;
+  line-height: 1.15;
+}
+.card-text.long {
+  font-size: 8cqw;
+}
+.kw {
+  font-weight: 800;
+  color: #000;
+}
+.req {
+  border-radius: 0;
+  box-shadow: 0 0 0 0.7cqw #000;
+}
+.card.gated .card-inner,
+.card.dim .card-inner {
+  filter: saturate(0.35) brightness(0.62);
+}
+
+/* rim-lit art: the layer is drawn in a single colour, offset behind the ink */
+.rim-layer * {
+  fill: var(--rim) !important;
+  stroke: var(--rim) !important;
+  opacity: 1 !important;
+}
+
+/* ---------------------------------------------------------------- combat */
+.enemy-art {
+  overflow: visible;
+}
+.enemy-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+.hpbar {
+  border-radius: 0;
+  background: #000;
+  border: 2px solid #000;
+  box-shadow: 0 0 0 1px #4a4058;
+}
+.hp-fill {
+  border-radius: 0;
+  background: var(--red);
+}
+.hp-text {
+  font-family: var(--serif);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+.block-badge span {
+  font-family: var(--serif);
+  font-weight: 900;
+}
+.intent {
+  border-radius: 0;
+  background: var(--sec);
+  border: 2px solid var(--sec-edge);
+  color: #fff;
+  font-family: var(--serif);
+  font-weight: 900;
+  clip-path: none;
+  box-shadow: 3px 3px 0 #000;
+}
+.intent.attack {
+  background: var(--red);
+  border-color: #000;
+  clip-path: polygon(6% 12%, 18% 0, 30% 10%, 50% 0, 66% 10%, 84% 0, 94% 14%, 100% 50%, 94% 86%, 82% 100%, 64% 90%, 48% 100%, 32% 90%, 16% 100%, 6% 86%, 0 50%);
+  padding-left: 14px;
+  padding-right: 14px;
+  box-shadow: none;
+}
+.intent span {
+  text-shadow: 1px 1px 0 #000;
+}
+.status {
+  border-radius: 0;
+  background: var(--sec);
+  box-shadow: 0 0 0 1.5px var(--sec-edge);
+  color: #fff;
+}
+.hero {
+  width: 96px;
+}
+.hero-art {
+  width: 96px;
+}
+.incoming {
+  border-radius: 0;
+  font-family: var(--serif);
+  font-weight: 900;
+}
+.glossary {
+  border-radius: 0;
+  background: rgba(11, 8, 9, 0.94);
+  border: 1.5px solid var(--sec-edge);
+  color: var(--text);
+  font-family: var(--body);
+}
+.glossary b {
+  color: var(--amber);
+}
+.banner {
+  font-family: var(--serif);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--red);
+  color: #fff;
+  border-radius: 0;
+  text-shadow: 2px 2px 0 #000;
+  box-shadow: 0 0 0 3px #000;
+}
+
+.mana-row {
+  background: #000;
+  border-top: 2px solid var(--line);
+  box-shadow: none;
+}
+.energy {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.82);
+  background: var(--amber);
+  color: #0b0809;
+  box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--amber), 0 0 18px rgba(255, 178, 30, 0.55);
+}
+.energy > * {
+  transform: rotate(-45deg);
+}
+.e-num {
+  font-family: var(--serif);
+  font-weight: 900;
+}
+.e-max {
+  right: 4px;
+  bottom: 4px;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 11px;
+  opacity: 1;
+}
+.energy.empty {
+  filter: none;
+  background: #2a2236;
+  color: var(--muted);
+  box-shadow: 0 0 0 3px #000, 0 0 0 5px #4a4058;
+}
+.charge-orb {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.8);
+  background: #0b0809;
+}
+.charge-orb > svg {
+  transform: rotate(-45deg);
+}
+.charge-n {
+  transform: rotate(-45deg);
+  border-radius: 0;
+  background: #000;
+  font-family: var(--serif);
+  font-size: 12px;
+}
+.charge-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+.pile {
+  border-radius: 0;
+  background: var(--sec);
+  box-shadow: 0 0 0 1.5px var(--sec-edge);
+  min-height: 44px;
+  justify-content: center;
+}
+.pile-n {
+  font-family: var(--serif);
+  font-weight: 900;
+}
+.pile {
+  width: 54px;
+}
+.pile-l {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--muted);
+}
+.end-turn {
+  border-radius: 0;
+  clip-path: var(--chamfer);
+  background: var(--magenta);
+  border: 2px solid #000;
+  color: #0b0809;
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: none;
+  width: 70px;
+  height: 48px;
+  filter: drop-shadow(0 4px 0 #000);
+}
+.end-turn:disabled {
+  opacity: 1;
+  background: #3a2030;
+  color: #b49aa8;
+}
+
+.hand-zone {
+  background: #000;
+  border-top: 2px solid var(--line);
+}
+.action-bar {
+  font-family: var(--body);
+}
+.ab-note {
+  border-radius: 0;
+  background: #000;
+  border: 1.5px solid var(--sec-edge);
+  color: var(--text);
+  font-weight: 700;
+}
+.rider-toggle {
+  border-radius: 0;
+  background: var(--sec);
+  border: 2px solid var(--sec-edge);
+  color: #fff;
+  font-weight: 700;
+}
+.rt-box {
+  border-radius: 0;
+}
+
+.result-overlay {
+  background: rgba(0, 0, 0, 0.78);
+}
+.result-card {
+  border-radius: 0;
+  background: var(--panel);
+  border: 2px solid var(--sec-edge);
+  box-shadow: 0 0 0 4px #000;
+}
+.result-card h2 {
+  color: var(--amber);
+  font-size: 40px;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #000;
+}
+.result-overlay.lost h2 {
+  color: var(--red);
+}
+
+/* ---------------------------------------------------------------- sheets */
+.sheet {
+  border-radius: 0;
+  background: var(--panel);
+  border-top: 2px solid var(--sec-edge);
+  box-shadow: 0 -8px 0 #000;
+}
+.sheet-head h3 {
+  text-transform: uppercase;
+  font-size: 18px;
+}
+.sheet-sub {
+  color: var(--muted);
+}
+.sheet-x {
+  border-radius: 0;
+  background: var(--sec);
+  box-shadow: 0 0 0 1.5px var(--sec-edge);
+  min-width: 44px;
+  min-height: 44px;
+}
+.info-block {
+  border-radius: 0;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.info-block h4 {
+  color: var(--amber);
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.info-p,
+.info-block p {
+  color: var(--text);
+}
+.dim {
+  color: var(--muted);
+}
+.grid-card .count {
+  border-radius: 0;
+  background: #000;
+  font-family: var(--serif);
+}
+.fineprint {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- screens */
+.pair-screen {
+  background: var(--bg);
+}
+.flavor,
+.tagline {
+  color: #d8cdb8;
+  font-style: normal;
+  font-family: var(--body);
+  font-weight: 500;
+}
+.hint {
+  color: var(--muted);
+  font-family: var(--body);
+}
+.eyebrow {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 12px;
+  color: var(--amber);
+}
+.title-content h1 {
+  font-size: 40px;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 3px 3px 0 #000, 0 0 26px rgba(255, 178, 30, 0.45);
+}
+.title-lantern,
+.title-lantern .hero-art {
+  width: 150px;
+}
+.hour-dot {
+  border-radius: 0;
+  transform: rotate(45deg);
+  animation: none;
+  background: #0b0809;
+  border: 2px solid var(--hc);
+}
+.hour-dot > * {
+  transform: rotate(-45deg);
+}
+.screen-head h2 {
+  text-transform: uppercase;
+}
+.hour-pick {
+  font-family: var(--serif);
+}
+.hp-glyph {
+  border-radius: 0 !important;
+  transform: rotate(45deg);
+  background: #0b0809 !important;
+  border: 2px solid var(--hc) !important;
+  opacity: 0.6;
+}
+.hp-glyph > * {
+  transform: rotate(-45deg);
+}
+.hour-pick.on .hp-glyph {
+  opacity: 1;
+  box-shadow: 0 0 0 3px #000, 0 0 16px var(--hc) !important;
+}
+.hp-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+}
+.hour-card {
+  border-radius: 0;
+  background: var(--panel) !important;
+  border: 2px solid var(--hc) !important;
+  box-shadow: 4px 4px 0 #000;
+}
+.hour-card h3 {
+  color: var(--hc);
+  text-transform: uppercase;
+}
+.hour-card p {
+  color: var(--text);
+}
+.chip {
+  border-radius: 0;
+  background: var(--sec);
+  box-shadow: 0 0 0 1px var(--sec-edge);
+  color: #fff;
+}
+.pair-sig {
+  border-radius: 0;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.victory {
+  color: var(--amber);
+  text-transform: uppercase;
+  font-size: 40px;
+  text-shadow: 3px 3px 0 #000;
+}
+.defeat {
+  color: var(--red);
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 #000;
+}
+.gold-gain {
+  font-family: var(--serif);
+  font-weight: 900;
+  color: var(--amber);
+}
+
+/* Hour picker: diamonds sized so five fit on a 360px screen */
+.screen-head h2 {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.hour-picks {
+  gap: 4px;
+  padding: 14px 6px 8px;
+}
+.hour-pick {
+  width: 64px;
+  gap: 12px;
+}
+.hp-glyph {
+  width: 40px;
+  height: 40px;
+}
+.hour-pick.on .hp-glyph {
+  transform: rotate(45deg) translateY(-2px);
+}
+.hp-name {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}

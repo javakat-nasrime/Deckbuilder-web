@@ -1,48 +1,43 @@
-/** Layered cut-paper scenery, one per act. */
-import { memo } from 'react';
+/**
+ * Comic noir scenery, one set piece per act. The background stays dim and
+ * colourless on purpose: saturated colour is reserved for things the player
+ * taps or needs to read. Only the lantern's warm light pool is coloured.
+ */
+import { memo, type ReactNode } from 'react';
 
-const Stars = ({ n, seed }: { n: number; seed: number }) => {
-  let a = seed;
-  const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+const FAR = '#0e0b13';
+const MID = '#120e18';
+const LINE = '#221d2c';
+
+function Clockwork() {
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    return <path key={i} d={`M${270 + Math.cos(a) * 150} ${200 + Math.sin(a) * 150} L${270 + Math.cos(a) * 166} ${200 + Math.sin(a) * 166}`} />;
+  });
   return (
-    <g fill="#fff">
-      {Array.from({ length: n }, (_, i) => (
-        <circle key={i} cx={r() * 400} cy={r() * 260} r={0.4 + r() * 1.2} opacity={0.3 + r() * 0.6} className={i % 5 === 0 ? 'twinkle' : undefined} />
-      ))}
-    </g>
+    <>
+      <circle cx="270" cy="200" r="175" fill={FAR} />
+      <circle cx="270" cy="200" r="138" fill="none" stroke={LINE} strokeWidth="3" />
+      <g stroke="#1b1724" strokeWidth="6">{ticks}</g>
+      <path d="M95 140 A175 175 0 0 1 290 26" fill="none" stroke="#2c2638" strokeWidth="3" />
+      <g transform="translate(46 90)">
+        <circle r="52" fill={MID} stroke="#000" strokeWidth="3" />
+        <circle r="52" fill="none" stroke={LINE} strokeWidth="2" strokeDasharray="14 10" />
+        <circle r="18" fill="#07050a" />
+      </g>
+    </>
   );
-};
-
-const Moon = ({ x, y, r }: { x: number; y: number; r: number }) => (
-  <g>
-    <circle cx={x} cy={y} r={r * 3} fill="#cfd8ff" opacity="0.05" />
-    <circle cx={x} cy={y} r={r * 1.8} fill="#cfd8ff" opacity="0.07" />
-    <circle cx={x} cy={y} r={r} fill="#e9ecff" opacity="0.9" />
-    <circle cx={x + r * 0.45} cy={y - r * 0.2} r={r * 0.92} fill="#0d1430" />
-  </g>
-);
+}
 
 function Fields() {
   return (
     <>
-      <Moon x={300} y={110} r={16} />
-      <path d="M0 330 Q60 300 120 320 T240 310 T400 300 V700 H0Z" fill="#17204a" filter="url(#paper-shadow)" />
-      {[60, 140, 300].map((x, i) => (
-        <g key={x} fill="#0f1738" filter="url(#paper-shadow)">
-          <rect x={x - 2} y={300 - i * 6} width="3" height="60" />
-          <rect x={x + 22} y={300 - i * 6} width="3" height="60" />
-          <path d={`M${x - 6} ${300 - i * 6} h36 l-18 -22z`} />
-          <rect x={x} y={300 - i * 6} width="24" height="18" />
-          <rect x={x + 9} y={305 - i * 6} width="6" height="7" fill="#F5C451" opacity="0.8" className="flicker" />
+      <circle cx="300" cy="110" r="40" fill={FAR} stroke={LINE} strokeWidth="2" />
+      {[40, 130, 330].map((x, i) => (
+        <g key={x} fill={MID} stroke="#000" strokeWidth="2">
+          <rect x={x} y={250 - i * 10} width="5" height="130" />
+          <path d={`M${x - 12} ${250 - i * 10} h29 l-6 -22 h-17z`} />
         </g>
-      ))}
-      <path d="M0 380 Q100 360 200 375 T400 365 V700 H0Z" fill="#122a4a" filter="url(#paper-shadow)" />
-      <g stroke="#3e6a99" strokeOpacity="0.35" strokeWidth="1.5">
-        <path d="M30 400 h40 M120 415 h60 M250 405 h50 M330 425 h40" />
-      </g>
-      <path d="M0 450 Q80 430 170 448 T400 440 V700 H0Z" fill="#0d1530" filter="url(#paper-shadow)" />
-      {Array.from({ length: 14 }, (_, i) => (
-        <path key={i} d={`M${i * 30 + 6} 452 q3 -18 6 -26 q2 10 1 26z`} fill="#0b1226" />
       ))}
     </>
   );
@@ -51,20 +46,12 @@ function Fields() {
 function City() {
   return (
     <>
-      <Moon x={90} y={96} r={14} />
-      <path d="M0 300 h30 v-60 h20 v-20 h10 v20 h20 v80 h20 v-110 l15 -20 l15 20 v110 h25 v-50 h30 v-40 h12 v40 h18 v70 h30 v-90 h10 l10 -16 l10 16 v90 h25 v-60 h40 v60 h20 V700 H0Z" fill="#161e45" filter="url(#paper-shadow)" />
-      <g fill="#0f1738" filter="url(#paper-shadow)">
-        <rect x="250" y="170" width="44" height="200" />
-        <path d="M244 170 h56 l-28 -40z" />
-        <circle cx="272" cy="200" r="15" fill="#1b2556" />
-        <path d="M272 200 v-11 M272 200 l7 4" stroke="#F5C451" strokeOpacity="0.6" strokeWidth="2" />
+      <path d="M0 330 h30 v-60 h20 v-20 h10 v20 h20 v80 h20 v-110 l15 -20 l15 20 v110 h25 v-50 h30 v-40 h12 v40 h18 v70 h30 v-90 h10 l10 -16 l10 16 v90 h25 v-60 h40 v60 h20 V500 H0Z" fill={FAR} stroke={LINE} strokeWidth="2" />
+      <g fill={MID} stroke="#000" strokeWidth="2">
+        <rect x="250" y="150" width="44" height="220" />
+        <path d="M244 150 h56 l-28 -40z" />
+        <circle cx="272" cy="186" r="15" fill="#07050a" stroke={LINE} />
       </g>
-      <path d="M0 380 h50 v-30 h30 v30 h40 v-50 h20 v50 h60 v-40 h30 v40 h50 v-30 h40 v30 h80 V700 H0Z" fill="#111938" filter="url(#paper-shadow)" />
-      {[70, 130, 220, 330].map((x) => (
-        <rect key={x} x={x} y={392} width="6" height="8" fill="#F5C451" opacity="0.7" className="flicker" />
-      ))}
-      <path d="M0 440 h400 V700 H0Z" fill="#0c1330" />
-      <path d="M0 440 L40 430 H360 L400 440" fill="#0c1330" stroke="#202a5a" />
     </>
   );
 }
@@ -72,56 +59,87 @@ function City() {
 function Gnomon() {
   return (
     <>
-      <circle cx="200" cy="140" r="60" fill="#7B7CF0" opacity="0.08" />
-      <path d="M0 360 L120 220 L170 260 L230 170 L300 250 L340 230 L400 290 V700 H0Z" fill="#161d44" filter="url(#paper-shadow)" />
-      <path d="M200 120 L214 330 H186Z" fill="#0f1638" filter="url(#paper-shadow)" />
-      <path d="M70 360 Q200 320 330 360 Q200 400 70 360Z" fill="#141c43" stroke="#2a3570" filter="url(#paper-shadow)" />
-      <g stroke="#cfd6ff" strokeOpacity="0.25">
-        {Array.from({ length: 9 }, (_, i) => {
-          const a = Math.PI * (i / 8);
-          return <line key={i} x1="200" y1="360" x2={200 - Math.cos(a) * 120} y2={360 - Math.sin(a) * 30} />;
-        })}
-      </g>
-      <path d="M0 420 Q100 400 200 415 T400 405 V700 H0Z" fill="#0f1534" filter="url(#paper-shadow)" />
-      <path d="M0 455 Q120 440 220 455 T400 450 V700 H0Z" fill="#0a1028" />
+      <path d="M0 380 L120 240 L170 280 L230 190 L300 270 L340 250 L400 310 V500 H0Z" fill={FAR} stroke={LINE} strokeWidth="2" />
+      <path d="M200 110 L216 350 H184Z" fill={MID} stroke="#000" strokeWidth="2" />
     </>
   );
 }
 
-export const Backdrop = memo(function Backdrop({ act }: { act: number }) {
+const SETS: Record<number, () => ReactNode> = { 1: Fields, 2: City, 3: Gnomon };
+
+export const Backdrop = memo(function Backdrop({ act, light = true }: { act: number; light?: boolean }) {
+  const Set = SETS[act] ?? Fields;
   return (
     <svg className="backdrop" viewBox="0 0 400 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0a0f24" />
-          <stop offset="0.6" stopColor="#0F1630" />
-          <stop offset="1" stopColor="#1a2350" />
-        </linearGradient>
-      </defs>
-      <rect width="400" height="500" fill="url(#sky)" />
-      <Stars n={act === 3 ? 90 : 50} seed={act * 977} />
-      {act === 1 ? <Fields /> : act === 2 ? <City /> : <Gnomon />}
+      <rect width="400" height="500" fill="#07050a" />
+      <g stroke="#120e18" strokeWidth="2">
+        <path d="M-20 260 L240 0 M-20 360 L340 0 M260 520 L420 360" />
+      </g>
+      <Clockwork />
+      <Set />
+      <polygon points="0,400 400,350 400,500 0,500" fill="#0c0a10" />
+      <path d="M0 400 L400 350" stroke={LINE} strokeWidth="2" />
+      <g stroke="#000" strokeWidth="3">
+        <path d="M0 450 L400 400 M60 392 L30 500 M180 377 L190 500 M300 362 L350 500" />
+      </g>
+      {light && (
+        <g fill="#ffb21e">
+          <ellipse cx="80" cy="420" rx="170" ry="90" opacity="0.06" />
+          <ellipse cx="80" cy="420" rx="105" ry="56" opacity="0.07" />
+          <ellipse cx="80" cy="420" rx="50" ry="28" opacity="0.09" />
+        </g>
+      )}
+      <polygon points="0,0 70,0 0,110" fill="#000" opacity="0.6" />
     </svg>
   );
 });
 
-/** The Lamplighter: small cut-paper figure with a lantern. */
+/** One cel-shaded part: rim colour peeking out along one edge, black ink outline. */
+function Part({ d, base, rim, dx = -4, dy = 4, shadow }: { d: string; base: string; rim?: string; dx?: number; dy?: number; shadow?: string }) {
+  const id = `p${hashStr(d)}`;
+  return (
+    <g>
+      <clipPath id={id}>
+        <path d={d} />
+      </clipPath>
+      {rim && <path d={d} fill={rim} />}
+      <g clipPath={`url(#${id})`}>
+        <path d={d} fill={base} transform={rim ? `translate(${dx} ${dy})` : undefined} />
+        {shadow && <path d={shadow} fill="#000" opacity="0.55" />}
+      </g>
+      <path d={d} fill="none" stroke="#050304" strokeWidth="3.5" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+function hashStr(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+const AMB = '#ffb21e';
+const MAG = '#ff2d6f';
+
+/** The Lamplighter: hooded, lantern raised, rim-lit by its own light. */
 export const Lamplighter = memo(function Lamplighter({ glow }: { glow: string }) {
   return (
-    <svg className="hero-art" viewBox="0 0 60 80" aria-hidden="true">
-      <circle cx="44" cy="40" r="16" fill={glow} opacity="0.25" className="lantern-glow" />
-      <g fill="#070b1a" stroke="#2a3466" strokeWidth="0.8" filter="url(#paper-shadow)">
-        <path d="M22 10 L34 10 L38 18 L18 18Z" />
-        <path d="M14 18 H42 L40 21 H16Z" />
-        <circle cx="28" cy="25" r="6" />
-        <path d="M18 32 C20 30 36 30 38 32 L42 72 L14 72Z" />
-        <path d="M36 36 L46 30 L48 33 L39 40Z" />
-        <rect x="45" y="20" width="1.2" height="12" />
-        <path d="M40 32 H51 L50 34 H41Z" />
-        <rect x="41" y="34" width="9" height="12" rx="1" />
-        <path d="M40 46 H51 L50 49 H41Z" />
-      </g>
-      <path d="M45.5 37 c-2 2.5 -2 5 0 7 c2 -2 2 -4.5 0 -7z" fill={glow} className="flicker" />
+    <svg className="hero-art" viewBox="-6 0 200 270" aria-hidden="true">
+      <circle cx="170" cy="74" r="34" fill={glow} opacity="0.22" className="lantern-glow" />
+      <path d="M10 262 L196 262 L170 250 L30 250 Z" fill="#000" opacity="0.7" />
+      <Part d="M96 40 L182 14 L184 20 L98 48 Z" base="#3a2414" rim={AMB} dx={0} dy={3} />
+      <Part d="M60 228 L54 262 L84 262 L86 230 Z M104 230 L112 262 L140 262 L128 226 Z" base="#14101a" rim={MAG} dx={3} dy={0} />
+      <Part d="M52 104 C40 150 28 200 22 240 L150 240 C142 200 130 150 120 104 Z" base="#16323a" rim={AMB} dx={-5} dy={0} shadow="M22 240 L52 104 L80 104 L74 240 Z" />
+      <Part d="M112 120 C134 104 156 70 168 40 L178 46 C168 80 146 116 120 136 Z" base="#16323a" rim={AMB} dx={-3} dy={2} />
+      <Part d="M44 96 C64 110 106 110 126 96 L124 122 C104 130 66 130 46 122 Z" base="#b0141e" rim={AMB} dx={-3} dy={0} />
+      <Part d="M48 118 C30 140 16 150 0 152 L12 132 C22 128 34 118 42 108 Z" base="#b0141e" rim={MAG} dx={3} dy={0} />
+      <Part d="M34 100 C28 56 50 26 86 22 C120 26 136 56 130 100 C112 110 52 110 34 100 Z" base="#1c1630" rim={MAG} dx={4} dy={2} shadow="M34 100 C28 56 50 26 70 24 L66 106 Z" />
+      <Part d="M62 92 C60 66 70 52 88 52 C106 52 118 66 116 92 C104 98 74 98 62 92 Z" base="#060405" rim={AMB} dx={-3} dy={0} />
+      <path d="M98 76 L110 74" stroke={AMB} strokeWidth="3" strokeLinecap="round" />
+      <path d="M170 40 L170 52" stroke="#050304" strokeWidth="3.5" />
+      <polygon points="158,52 182,52 188,64 186,92 154,92 152,64" fill="#ffe08a" stroke="#050304" strokeWidth="4" strokeLinejoin="round" />
+      <path d="M170 60 C164 70 164 80 170 86 C176 80 176 70 170 60 Z" fill="#fff6d8" className="flicker" />
+      <path d="M150 92 L190 92 L184 102 L156 102 Z" fill="#14101a" stroke="#050304" strokeWidth="3.5" strokeLinejoin="round" />
     </svg>
   );
 });
