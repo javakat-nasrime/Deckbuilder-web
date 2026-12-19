@@ -362,12 +362,14 @@ function endTurn(s: CombatState, ctx: Ctx) {
     hit(s, null, f, w.power, false, 1);
   }
   // 2. Charge quirks, in the order the spec fixes: damage, Block, then empty.
+  // Noon and Vigil convert leftover Charge at 1 per `quirkChargeDivisor`.
+  const conv = (c: string) => Math.floor((s.charge[c] ?? 0) / ctx.rules.quirkChargeDivisor);
   for (const c of quirkColors(ctx, 'chargeToDamage')) {
-    const n = s.charge[c] ?? 0;
+    const n = conv(c);
     const f = frontEnemy(s);
     if (n > 0 && f) hit(s, null, f, n, false, 1);
   }
-  for (const c of quirkColors(ctx, 'chargeToBlock')) s.player.block += s.charge[c] ?? 0;
+  for (const c of quirkColors(ctx, 'chargeToBlock')) s.player.block += conv(c);
   const keep = new Set(quirkColors(ctx, 'chargePersists'));
   for (const c of Object.keys(s.charge)) if (!keep.has(c)) delete s.charge[c];
 
@@ -512,10 +514,10 @@ export function resolveEffects(s: CombatState, ctx: Ctx, src: Source, effects: r
             const base = e.amount + (e.scale ? scaleValue(s, self, t, e.scale) : 0);
             hit(s, self, t, base, e.pierce ?? false, mult);
           }
-          // Enemy area attacks also hit Wisps.
-          if (src.kind === 'enemy' && spec === 'allFoes') hitWisps(s, self, e.amount, mult);
           if (s.player.hp <= 0) return;
         }
+        // Enemy area attacks also hit Wisps, once per move however many hits it has.
+        if (src.kind === 'enemy' && spec === 'allFoes') hitWisps(s, self, e.amount, mult);
         break;
       }
       case 'block': {

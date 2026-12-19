@@ -9,6 +9,7 @@ import { shortfall } from '../engine/attunement.js';
 import { getCard } from '../engine/content.js';
 import type { Ctx } from '../engine/rules.js';
 import { attunementNow, removePrice, type RunAction, type RunState } from '../engine/run.js';
+import { CARD_VALUES } from './cardValues.js';
 
 export interface Strategy {
   name: string;
@@ -34,7 +35,10 @@ export const STRATEGIES: Record<string, Strategy> = {
 /** How much the bot wants a card right now. */
 export function pickScore(run: RunState, ctx: Ctx, cardId: string): number {
   const c = getCard(ctx.content, cardId);
-  let v = c.rating;
+  // Measured strength from the card audit (0 = as good as a basic attack),
+  // mapped onto the old rating scale; hand-set rating only as a fallback.
+  const measured = CARD_VALUES[cardId];
+  let v = measured === undefined ? c.rating : 4 + measured / 8;
   const off = c.colors.filter((x) => !run.colors.includes(x)).length;
   v -= off * 3;
   const short = shortfall(c, attunementNow(run, ctx, [...run.deck, cardId]));
