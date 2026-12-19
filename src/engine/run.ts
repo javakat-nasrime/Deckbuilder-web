@@ -88,7 +88,7 @@ export const ECONOMY = {
   actScaling: [
     { hp: 1, str: 0 },
     { hp: 1.3, str: 0 },
-    { hp: 1.6, str: 1 },
+    { hp: 1.5, str: 1 },
   ],
 };
 

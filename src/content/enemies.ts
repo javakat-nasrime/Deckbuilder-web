@@ -20,18 +20,18 @@ const str = (n: number) => st('strength', n, 'self');
 
 export const ENEMIES: EnemyDef[] = [
   // --- Normal -------------------------------------------------------------
-  { id: 'mire_toad', name: 'Mire Toad', tier: 'normal', hp: [26, 30], pattern: 'cycle', moves: [mv('tongue', 'Tongue', dmg(7)), mv('croak', 'Croak', dmg(4), weak(1))] },
-  { id: 'fog_wraith', name: 'Fog Wraith', tier: 'normal', hp: [18, 22], pattern: 'random', moves: [mv('chill', 'Chill', dmg(2, { times: 2 })), mv('shroud', 'Shroud', blk(5), dmg(3))] },
-  { id: 'stilt_crow', name: 'Stilt Crow', tier: 'normal', hp: [12, 15], pattern: 'random', moves: [mv('peck', 'Peck', dmg(3, { times: 2 })), mv('caw', 'Caw', dmg(3), exposed(1))] },
-  { id: 'scarecrow', name: 'Drowned Scarecrow', tier: 'normal', hp: [38, 42], pattern: 'cycle', moves: [mv('gather', 'Gather', str(2), blk(6)), mv('flail', 'Flail', aoe(6)), mv('swipe', 'Swipe', dmg(9))] },
-  { id: 'rust_beetle', name: 'Rust Beetle', tier: 'normal', hp: [30, 34], pattern: 'cycle', startStatus: { bristle: 1 }, moves: [mv('bite', 'Bite', dmg(6)), mv('harden', 'Harden', blk(8), dmg(3))] },
-  { id: 'moth_swarm', name: 'Moth Swarm', tier: 'normal', hp: [20, 24], pattern: 'random', startStatus: { regen: 3 }, moves: [mv('flutter', 'Flutter', dmg(2, { times: 2 })), mv('dust', 'Dust', weak(1), dmg(3))] },
-  { id: 'clock_hound', name: 'Clock Hound', tier: 'normal', hp: [34, 38], pattern: 'cycle', moves: [mv('gnaw', 'Gnaw', dmg(7, { pierce: true })), mv('howl', 'Howl', str(2)), mv('bite', 'Bite', dmg(6))] },
+  { id: 'mire_toad', name: 'Mire Toad', tier: 'normal', hp: [26, 30], pattern: 'cycle', moves: [mv('tongue', 'Tongue', dmg(9)), mv('croak', 'Croak', dmg(5), weak(1))] },
+  { id: 'fog_wraith', name: 'Fog Wraith', tier: 'normal', hp: [18, 22], pattern: 'random', moves: [mv('chill', 'Chill', dmg(3, { times: 2 })), mv('shroud', 'Shroud', blk(5), dmg(4))] },
+  { id: 'stilt_crow', name: 'Stilt Crow', tier: 'normal', hp: [12, 15], pattern: 'random', moves: [mv('peck', 'Peck', dmg(4, { times: 2 })), mv('caw', 'Caw', dmg(4), exposed(1))] },
+  { id: 'scarecrow', name: 'Drowned Scarecrow', tier: 'normal', hp: [38, 42], pattern: 'cycle', moves: [mv('gather', 'Gather', str(2), blk(6)), mv('flail', 'Flail', aoe(6)), mv('swipe', 'Swipe', dmg(10))] },
+  { id: 'rust_beetle', name: 'Rust Beetle', tier: 'normal', hp: [30, 34], pattern: 'cycle', startStatus: { bristle: 1 }, moves: [mv('bite', 'Bite', dmg(8)), mv('harden', 'Harden', blk(8), dmg(4))] },
+  { id: 'moth_swarm', name: 'Moth Swarm', tier: 'normal', hp: [20, 24], pattern: 'random', startStatus: { regen: 3 }, moves: [mv('flutter', 'Flutter', dmg(3, { times: 2 })), mv('dust', 'Dust', weak(1), dmg(4))] },
+  { id: 'clock_hound', name: 'Clock Hound', tier: 'normal', hp: [34, 38], pattern: 'cycle', moves: [mv('gnaw', 'Gnaw', dmg(7, { pierce: true })), mv('howl', 'Howl', str(1)), mv('bite', 'Bite', dmg(6))] },
 
   // --- Elites (Steadfast by default) --------------------------------------
-  { id: 'bell_ringer', name: 'Bell-Ringer', tier: 'elite', hp: [70, 74], pattern: 'cycle', moves: [mv('peal', 'Peal', aoe(4, 2)), mv('clang', 'Clang', dmg(12)), mv('resonate', 'Resonate', str(1), blk(8))] },
-  { id: 'lamp_thief', name: 'Lamp Thief', tier: 'elite', hp: [56, 60], pattern: 'cycle', moves: [mv('snuff', 'Snuff', weak(1), exposed(1), dmg(4)), mv('stab', 'Stab', dmg(5, { times: 2, pierce: true })), mv('slip', 'Slip', blk(10), dmg(4))] },
-  { id: 'gloom_knight', name: 'Gloom Knight', tier: 'elite', hp: [80, 84], pattern: 'cycle', startStatus: { regen: 1 }, moves: [mv('guard', 'Guard', blk(12), str(1)), mv('cleave', 'Cleave', dmg(12)), mv('sweep', 'Sweep', dmg(5, { times: 2 }))] },
+  { id: 'bell_ringer', name: 'Bell-Ringer', tier: 'elite', hp: [76, 80], pattern: 'cycle', moves: [mv('peal', 'Peal', aoe(5, 2)), mv('clang', 'Clang', dmg(14)), mv('resonate', 'Resonate', str(1), blk(8))] },
+  { id: 'lamp_thief', name: 'Lamp Thief', tier: 'elite', hp: [56, 60], pattern: 'cycle', moves: [mv('snuff', 'Snuff', weak(1), exposed(1), dmg(3)), mv('stab', 'Stab', dmg(4, { times: 2, pierce: true })), mv('slip', 'Slip', blk(10), dmg(4))] },
+  { id: 'gloom_knight', name: 'Gloom Knight', tier: 'elite', hp: [80, 84], pattern: 'cycle', startStatus: { regen: 1 }, moves: [mv('guard', 'Guard', blk(12), str(1)), mv('cleave', 'Cleave', dmg(14)), mv('sweep', 'Sweep', dmg(5, { times: 2 }))] },
 
   // --- Bosses -------------------------------------------------------------
   {
@@ -46,18 +46,18 @@ export const ENEMIES: EnemyDef[] = [
     id: 'stilled_choir',
     name: 'The Stilled Choir',
     tier: 'boss',
-    hp: [150, 150],
+    hp: [125, 125],
     pattern: 'cycle',
     startStatus: { bristle: 1 },
-    moves: [mv('hymn', 'Hymn', aoe(6, 2)), mv('silence', 'Silence', weak(2), exposed(2), blk(18)), mv('crescendo', 'Crescendo', dmg(22)), mv('refrain', 'Refrain', str(2), st('regen', 2, 'self'))],
+    moves: [mv('hymn', 'Hymn', aoe(6, 2)), mv('silence', 'Silence', weak(2), exposed(2), blk(18)), mv('crescendo', 'Crescendo', dmg(18)), mv('refrain', 'Refrain', str(2), st('regen', 1, 'self'))],
   },
   {
     id: 'long_night',
     name: 'The Long Night',
     tier: 'boss',
-    hp: [180, 180],
+    hp: [170, 170],
     pattern: 'cycle',
-    moves: [mv('eclipse', 'Eclipse', blk(20), str(2)), mv('starfall', 'Starfall', aoe(6, 3)), mv('devour', 'Devour', dmg(20, { pierce: true })), mv('gloom', 'Gloom', weak(2), exposed(2), dmg(10))],
+    moves: [mv('eclipse', 'Eclipse', blk(20), str(2)), mv('starfall', 'Starfall', aoe(6, 3)), mv('devour', 'Devour', dmg(16, { pierce: true })), mv('gloom', 'Gloom', weak(2), exposed(2), dmg(10))],
   },
 ];
 
@@ -92,7 +92,7 @@ export const ENCOUNTERS: Encounter[] = [
   enc('a3_swarm', 3, 'normal', ['moth_swarm', 'fog_wraith', 'stilt_crow']),
   enc('a3_beetle', 3, 'normal', ['rust_beetle', 'moth_swarm']),
   enc('a3_e_bell', 3, 'elite', ['bell_ringer', 'fog_wraith']),
-  enc('a3_e_thief', 3, 'elite', ['lamp_thief', 'clock_hound']),
+  enc('a3_e_thief', 3, 'elite', ['lamp_thief', 'stilt_crow']),
   enc('a3_e_knight', 3, 'elite', ['gloom_knight', 'stilt_crow']),
   enc('a3_boss', 3, 'boss', ['long_night']),
 ];
