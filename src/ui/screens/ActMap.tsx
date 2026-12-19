@@ -75,7 +75,7 @@ export function RoomGlyph({ type }: { type: NodeType }) {
 }
 
 
-const COL_W = 52;
+const COL_W = 56;
 const FLOOR_H = 66;
 const PAD_X = 30;
 const PAD_TOP = 70;
@@ -92,8 +92,8 @@ function jitter(id: number, k: number): number {
 function pos(n: MapNode): { x: number; y: number } {
   if (n.type === 'boss') return { x: W / 2, y: PAD_TOP - 26 };
   return {
-    x: PAD_X + n.col * COL_W + jitter(n.id, 1) * 9,
-    y: H - PAD_BOTTOM - n.floor * FLOOR_H + jitter(n.id, 2) * 8,
+    x: PAD_X + n.col * COL_W + jitter(n.id, 1) * 4,
+    y: H - PAD_BOTTOM - n.floor * FLOOR_H + jitter(n.id, 2) * 5,
   };
 }
 
