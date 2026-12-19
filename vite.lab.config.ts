@@ -24,5 +24,11 @@ export default defineConfig(({ command }) => ({
           ],
         }
       : undefined,
-  build: { outDir: '../dist-lab', emptyOutDir: true, target: 'es2022', minify: false },
+  build: {
+    outDir: '../dist-lab',
+    emptyOutDir: true,
+    target: 'es2022',
+    minify: false,
+    rollupOptions: { input: { index: fileURLToPath(new URL('./lab/index.html', import.meta.url)), tour: fileURLToPath(new URL('./lab/tour.html', import.meta.url)) } },
+  },
 }));
