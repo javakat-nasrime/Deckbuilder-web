@@ -30,18 +30,57 @@ export interface RunResult {
   cardsRemoved: number;
 }
 
-export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy): RunResult {
+/** One fight inside a simulated run, for enemy tuning and act-level card audits. */
+export interface FightRecord {
+  seed: number;
+  starterId: string;
+  encounterId: string;
+  act: number;
+  tier: string;
+  hpStart: number;
+  hpEnd: number;
+  maxHp: number;
+  maxEnergy: number;
+  turns: number;
+  won: boolean;
+  deck: string[];
+}
+
+export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy, fights?: FightRecord[]): RunResult {
   const run = startRun(ctx, { seed, starterId });
   let guard = 0;
+  let current: FightRecord | null = null;
+  let currentCombat: unknown = null;
   while (run.phase !== 'won' && run.phase !== 'lost') {
     if (++guard > 200000) throw new Error(`run ${seed} did not finish`);
     if (run.phase === 'combat' && run.combat) {
-      if (run.combat.turn > TURN_LIMIT) {
-        run.combat.player.hp = 0;
-        stepRun(run, ctx, { type: 'combat', action: { type: 'endTurn' } });
-        continue;
+      const combat = run.combat;
+      if (fights && combat !== currentCombat && run.encounter) {
+        currentCombat = combat;
+        current = {
+          seed,
+          starterId,
+          encounterId: run.encounter.id,
+          act: run.act,
+          tier: run.encounter.tier,
+          hpStart: combat.player.hp,
+          hpEnd: 0,
+          maxHp: run.maxHp,
+          maxEnergy: run.maxEnergy,
+          turns: 0,
+          won: false,
+          deck: [...run.deck],
+        };
       }
-      stepRun(run, ctx, { type: 'combat', action: chooseAction(run.combat, ctx) });
+      if (combat.turn > TURN_LIMIT) combat.player.hp = 0;
+      stepRun(run, ctx, { type: 'combat', action: combat.turn > TURN_LIMIT ? { type: 'endTurn' } : chooseAction(combat, ctx) });
+      if (fights && current && combat.phase !== 'player') {
+        current.hpEnd = Math.max(0, combat.player.hp);
+        current.turns = combat.turn;
+        current.won = combat.phase === 'won';
+        fights.push(current);
+        current = null;
+      }
     } else {
       stepRun(run, ctx, chooseRunAction(run, ctx, strat));
     }

@@ -283,7 +283,7 @@ function finishCombat(run: RunState, ctx: Ctx) {
   if (node === 'boss') run.stats.bossesWon++;
   const g = node === 'boss' ? ECONOMY.bossGold : node === 'elite' ? int(run, ...ECONOMY.eliteGold) : int(run, ...ECONOMY.fightGold);
   run.gold += g;
-  run.rewardCards = rollOffers(run, ctx, node === 'boss' ? 'boss' : node === 'elite' ? 'elite' : 'fight', ECONOMY.offers, true);
+  run.rewardCards = rollOffers(run, ctx, node === 'boss' ? 'boss' : node === 'elite' ? 'elite' : 'fight', ECONOMY.offers, ctx.rules.rewardSlack, { in: runHours(run, ctx) });
   run.phase = 'reward';
 }
 
@@ -320,14 +320,41 @@ export function rewardPool(ctx: Ctx): CardDef[] {
 }
 
 /**
- * Roll card offers. With `filter`, only cards whose Attunement shortfall,
- * after adding the card to the deck, is within `rules.rewardSlack`.
+ * The Hours a run draws rewards from: its two starting Hours, plus any Hour it
+ * has committed to with at least `rules.extraHourPips` Attunement (from shop
+ * buys). Rewards never offer cards outside these.
  */
-export function rollOffers(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'boss' | 'shop', n: number, filter: boolean): string[] {
+export function runHours(run: RunState, ctx: Ctx): string[] {
+  const att = attunementNow(run, ctx);
+  const out = [...run.colors];
+  for (const [c, v] of Object.entries(att)) if (!out.includes(c) && (v ?? 0) >= ctx.rules.extraHourPips) out.push(c);
+  return out;
+}
+
+/**
+ * Roll card offers.
+ * - `slack`: only cards whose Attunement shortfall, after adding the card to
+ *   the deck, is at most this (Infinity disables).
+ * - `hours`: only cards whose colors are all in this list (colorless always
+ *   passes); `offHours` instead requires at least one color outside it.
+ */
+export function rollOffers(
+  run: RunState,
+  ctx: Ctx,
+  kind: 'fight' | 'elite' | 'boss' | 'shop',
+  n: number,
+  slack: number,
+  hours?: { in: string[] } | { out: string[] },
+): string[] {
   const all = rewardPool(ctx);
   const deckColors = new Set(run.deck.flatMap((id) => getCard(ctx.content, id).colors));
+  const inHours = (c: CardDef) => {
+    if (!hours) return true;
+    if ('in' in hours) return c.colors.every((x) => hours.in.includes(x));
+    return c.colors.some((x) => !hours.out.includes(x));
+  };
   const ok = (c: CardDef) =>
-    (!needsChorus3(c) || deckColors.size >= 3) && (!filter || shortfall(c, attunementNow(run, ctx, [...run.deck, c.id])) <= ctx.rules.rewardSlack);
+    inHours(c) && (!needsChorus3(c) || deckColors.size >= 3) && shortfall(c, attunementNow(run, ctx, [...run.deck, c.id])) <= slack;
   const byRarity = (r: Rarity) => all.filter((c) => c.rarity === r && ok(c));
   const commons = byRarity('common');
   const rares = byRarity('rare');
@@ -342,8 +369,13 @@ export function rollOffers(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'b
 }
 
 function buildShop(run: RunState, ctx: Ctx): ShopOffer[] {
-  // Shops are unfiltered: buying a card you cannot play yet is a deliberate bet.
-  return rollOffers(run, ctx, 'shop', ECONOMY.shopSize, false).map((id) => {
+  // Most of the shop is your Hours, up to one Attunement short (a deliberate
+  // bet). One slot is a playable card from another Hour: the way into a third.
+  const hours = runHours(run, ctx);
+  const mine = rollOffers(run, ctx, 'shop', ECONOMY.shopSize - 1, ctx.rules.shopSlack, { in: hours });
+  const wild = rollOffers(run, ctx, 'shop', 1, 0, { out: hours });
+  const ids = [...mine, ...wild];
+  return ids.map((id) => {
     const c = getCard(ctx.content, id);
     const base = c.rarity === 'rare' ? ECONOMY.price.rare : c.colors.length > 1 ? ECONOMY.price.gold : ECONOMY.price.common;
     return { cardId: id, price: Math.round(base * (0.9 + 0.2 * (int(run, 0, 100) / 100))), sold: false };

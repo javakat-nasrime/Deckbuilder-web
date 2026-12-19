@@ -25,9 +25,14 @@ export interface Rules {
   shareMinDeck: number;
   /**
    * Reward filtering: a card is offered only if, after adding it, its total
-   * Attunement shortfall is at most this. Infinity disables filtering.
+   * Attunement shortfall is at most this. 0 = every offer is playable when taken.
+   * Infinity disables filtering.
    */
   rewardSlack: number;
+  /** Shop slots from your Hours may be this much Attunement short. */
+  shopSlack: number;
+  /** Attunement in a non-starting Hour that adds it to the reward Hours. */
+  extraHourPips: number;
   /** How many gated cards may be Channeled per turn. 0 disables Channel. */
   channelPerTurn: number;
   /** Charge gained per card played, per color of the card. */
@@ -51,7 +56,9 @@ export const DEFAULT_RULES: Rules = {
   attunement: 'weighted',
   shareScale: 25,
   shareMinDeck: 20,
-  rewardSlack: 1,
+  rewardSlack: 0,
+  shopSlack: 1,
+  extraHourPips: 2,
   channelPerTurn: 1,
   chargePerPlay: 1,
   chargeCap: 10,

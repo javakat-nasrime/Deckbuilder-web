@@ -3,7 +3,7 @@ import { CONTENT } from '../src/content/index.js';
 import { computeAttunement, nextHighWater, shortfall } from '../src/engine/attunement.js';
 import { validateContent } from '../src/engine/content.js';
 import { DEFAULT_RULES, type Rules } from '../src/engine/rules.js';
-import { attunementNow, rollOffers, startRun, stepRun } from '../src/engine/run.js';
+import { attunementNow, rollOffers, runHours, startRun, stepRun } from '../src/engine/run.js';
 import { STRATEGIES } from '../src/sim/draftBot.js';
 import { playRun } from '../src/sim/runSim.js';
 import { deriveSeed, next } from '../src/engine/rng.js';
@@ -63,7 +63,7 @@ describe('run layer', () => {
   it('filters rewards to cards within the slack', () => {
     const run = startRun(ctx, { seed: 3, starterId: 'noon_vigil' });
     for (let i = 0; i < 50; i++) {
-      for (const id of rollOffers(run, ctx, 'elite', 3, true)) {
+      for (const id of rollOffers(run, ctx, 'elite', 3, ctx.rules.rewardSlack)) {
         const att = attunementNow(run, ctx, [...run.deck, id]);
         expect(shortfall(CONTENT.cards[id]!, att)).toBeLessThanOrEqual(ctx.rules.rewardSlack);
       }
@@ -74,7 +74,20 @@ describe('run layer', () => {
     const c0 = { content: CONTENT, rules: rules({ rewardSlack: 0 }) };
     const run = startRun(c0, { seed: 4, starterId: 'dawn_gloam' });
     for (let i = 0; i < 50; i++) {
-      for (const id of rollOffers(run, c0, 'boss', 3, true)) expect(shortfall(CONTENT.cards[id]!, attunementNow(run, c0, [...run.deck, id]))).toBe(0);
+      for (const id of rollOffers(run, c0, 'boss', 3, 0)) expect(shortfall(CONTENT.cards[id]!, attunementNow(run, c0, [...run.deck, id]))).toBe(0);
+    }
+  });
+
+  it('reward offers stay inside the run\'s Hours and are playable when taken', () => {
+    for (const st of CONTENT.starters) {
+      const run = startRun(ctx, { seed: 11, starterId: st.id });
+      for (let i = 0; i < 30; i++) {
+        for (const id of rollOffers(run, ctx, 'fight', 3, ctx.rules.rewardSlack, { in: runHours(run, ctx) })) {
+          const c = CONTENT.cards[id]!;
+          expect(c.colors.every((x) => st.colors.includes(x))).toBe(true);
+          expect(shortfall(c, attunementNow(run, ctx, [...run.deck, id]))).toBe(0);
+        }
+      }
     }
   });
 
