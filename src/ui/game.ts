@@ -77,9 +77,9 @@ export function saveRun(run: RunState | null) {
   }
 }
 
-export function newRun(starterId: string): RunState {
+export function newRun(starterId: string, major?: string): RunState {
   const seed = (Math.random() * 2 ** 31) >>> 0;
-  return startRun(ctx, { seed, starterId });
+  return startRun(ctx, { seed, starterId, major });
 }
 
 export interface StepResult {

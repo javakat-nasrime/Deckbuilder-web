@@ -27,9 +27,9 @@ const TYPE_LABEL = { attack: 'Attack', skill: 'Skill', power: 'Power' } as const
 export const CardView = memo(function CardView({ c, att, crystals, energy, riderReady, dim, gives, className = '' }: CardViewProps) {
   // Crystal mana shows the pips a card pays instead of the Attunement it needs.
   const wheel = ctx.rules.mana === 'wheel' || !!crystals;
-  const reqs = Object.entries(wheel ? crystalPips(c) : c.req).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
+  const reqs = Object.entries(wheel ? crystalPips(c, ctx.rules.wheelMinPip) : c.req).filter(([, v]) => (v ?? 0) > 0) as [string, number][];
   const gated = att && !wheel ? reqs.some(([col, v]) => (att[col] ?? 0) < v) : false;
-  const cost = crystals ? crystalCost(crystals, c) : c.cost;
+  const cost = crystals ? crystalCost(crystals, c, ctx.rules.wheelMinPip) : c.cost;
   const short = energy !== undefined && cost > energy;
   const offColor = (col: string, v: number) => !!crystals && crystals.filter((x) => x === col).length < v && !crystals.includes('any');
   const pips = gives ? (Object.entries(cardPips(c)).filter(([, v]) => (v ?? 0) > 0) as [string, number][]) : [];

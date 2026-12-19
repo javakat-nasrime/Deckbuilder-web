@@ -48,14 +48,20 @@ export function crystalsForTurn(w: ColorMap, n: number, turn: number): ColorId[]
   return out;
 }
 
+/** Fixed crystals for a major and minor Hour: major, major, minor, minor, major, minor, ... */
+export function majorCrystals(major: ColorId, minor: ColorId | undefined, n: number): ColorId[] {
+  const pattern = [major, major, minor ?? major, minor ?? major];
+  return Array.from({ length: n }, (_, i) => (i < 4 ? pattern[i]! : i % 2 === 0 ? major : (minor ?? major)));
+}
+
 /** Pips a card must pay in its Hours: its printed pips, at least 1, at most its cost. */
-export function crystalPips(c: CardDef): ColorMap {
+export function crystalPips(c: CardDef, minPip = 1): ColorMap {
   if (!c.colors.length || c.cost <= 0) return {};
   const p = cardPips(c);
   const out: ColorMap = {};
   let room = c.cost;
   for (const h of c.colors) {
-    const v = Math.min(room, Math.max(1, p[h] ?? 0));
+    const v = Math.min(room, Math.max(minPip, p[h] ?? 0));
     if (v > 0) out[h] = v;
     room -= v;
   }
@@ -65,10 +71,10 @@ export function crystalPips(c: CardDef): ColorMap {
 const count = (pool: readonly ColorId[], h: ColorId) => pool.reduce((a, x) => a + (x === h ? 1 : 0), 0);
 
 /** Pips the pool can't pay in colour (after ANY crystals), each costing 1 extra. */
-export function offColorPips(pool: readonly ColorId[], c: CardDef): number {
+export function offColorPips(pool: readonly ColorId[], c: CardDef, minPip = 1): number {
   let any = count(pool, ANY);
   let d = 0;
-  for (const [h, n] of Object.entries(crystalPips(c))) {
+  for (const [h, n] of Object.entries(crystalPips(c, minPip))) {
     let miss = Math.max(0, (n ?? 0) - count(pool, h));
     const use = Math.min(any, miss);
     any -= use;
@@ -79,19 +85,19 @@ export function offColorPips(pool: readonly ColorId[], c: CardDef): number {
 }
 
 /** Crystals the card costs right now: its cost plus 1 per off-colour pip. */
-export function crystalCost(pool: readonly ColorId[], c: CardDef): number {
-  return Math.max(0, c.cost) + offColorPips(pool, c);
+export function crystalCost(pool: readonly ColorId[], c: CardDef, minPip = 1): number {
+  return Math.max(0, c.cost) + offColorPips(pool, c, minPip);
 }
 
 /** Pay for `c` from `pool`; returns the crystals left. Throws if it can't pay. */
-export function payCrystals(pool: readonly ColorId[], c: CardDef): ColorId[] {
-  const need = crystalCost(pool, c);
+export function payCrystals(pool: readonly ColorId[], c: CardDef, minPip = 1): ColorId[] {
+  const need = crystalCost(pool, c, minPip);
   if (need > pool.length) throw new Error(`cannot pay ${c.id}: needs ${need}, has ${pool.length}`);
   const left = [...pool];
   const take = (h: ColorId) => left.splice(left.indexOf(h), 1);
   let rest = need;
   const missing: number[] = [];
-  for (const [h, n] of Object.entries(crystalPips(c))) {
+  for (const [h, n] of Object.entries(crystalPips(c, minPip))) {
     let m = n ?? 0;
     while (m > 0 && left.includes(h)) take(h), m--, rest--;
     missing.push(m);

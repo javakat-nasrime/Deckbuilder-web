@@ -27,6 +27,7 @@ import { EnemyArt } from '../components/EnemyArt.js';
 import { HourGlyph, ShieldIcon, StatusIcon, STATUS_INFO, SwirlIcon, SwordIcon, UpIcon, ZzzIcon } from '../components/Icons.js';
 import { card, colorDef, colorHex, ctx } from '../game.js';
 import { cardKeywords, KEYWORDS } from '../text.js';
+import { GIFTS } from '../../engine/gifts.js';
 import { Sheet } from '../components/Sheet.js';
 
 const REDUCED = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1199,9 +1200,18 @@ function InfoSheet({ s, info, onClose }: { s: CombatState; info: Info; onClose: 
     return (
       <Sheet title={`Crystals: ${s.crystals?.length ?? 0}`} subtitle="Prototype mana" onClose={onClose}>
         <div className="info-block">
-          <p>You get {s.maxEnergy} crystals each turn. Their Hours follow your deck. One is wild.</p>
-          <p>A card's Hour pips must be paid with crystals of that Hour. The rest of its cost takes any crystal.</p>
+          <p>
+            {s.wheelHours
+              ? `You get ${s.maxEnergy} crystals each turn: ${s.crystals?.filter((h) => h === s.wheelHours![0]).length ?? 0} ${colorDef(s.wheelHours[0]!)?.name} (major), the rest ${colorDef(s.wheelHours[1] ?? s.wheelHours[0]!)?.name} (minor).`
+              : `You get ${s.maxEnergy} crystals each turn. Their Hours follow your deck.`}
+          </p>
+          <p>A card's Hour pips must be paid with crystals of that Hour. The rest of its cost takes any crystal. Basic cards need no pip.</p>
           <p>Missing an Hour? Pay that pip with 2 crystals of any Hour instead.</p>
+          {s.gift && GIFTS[s.gift] && (
+            <p>
+              <b>{GIFTS[s.gift]!.name}</b> ({colorDef(s.gift)?.name} major): {GIFTS[s.gift]!.text}
+            </p>
+          )}
         </div>
       </Sheet>
     );

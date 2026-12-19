@@ -18,7 +18,8 @@
  * first and is what UI code should call.
  */
 import { meetsGate } from './attunement.js';
-import { ANY, crystalCost, offColorPips, crystalsForTurn, payCrystals, wheelWeights } from './crystals.js';
+import { GIFTS } from './gifts.js';
+import { ANY, crystalCost, majorCrystals, offColorPips, crystalsForTurn, payCrystals, wheelWeights } from './crystals.js';
 import { effectTarget, getCard, getEnemy, isTargeted } from './content.js';
 import { int, next, pick, shuffle } from './rng.js';
 import type { Ctx } from './rules.js';
@@ -52,6 +53,8 @@ export interface CombatSetup {
   enemyHpMult?: number;
   enemyStrength?: number;
   log?: boolean;
+  /** rules.wheelSplit 'major': [major, minor]. */
+  wheelHours?: ColorId[];
 }
 
 type Source = { kind: 'player' } | { kind: 'enemy'; uid: number; dmgMult: number };
@@ -98,6 +101,11 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
   if (ctx.rules.mana === 'wheel') {
     s.wheel = wheelWeights(setup.deck.map((id) => getCard(ctx.content, id)));
     s.crystals = [];
+    s.minPip = ctx.rules.wheelMinPip;
+    if (ctx.rules.wheelSplit === 'major' && setup.wheelHours?.length) {
+      s.wheelHours = [...setup.wheelHours];
+      if (ctx.rules.majorGift && GIFTS[s.wheelHours[0]!]) s.gift = s.wheelHours[0];
+    }
   }
   s.drawPile = setup.deck.map((defId) => ({ uid: s.nextUid++, defId }));
   shuffle(s, s.drawPile);
@@ -121,6 +129,8 @@ export function createCombat(ctx: Ctx, setup: CombatSetup): CombatState {
     e.intent = def.pattern === 'cycle' ? int(s, 0, def.moves.length - 1) : chooseRandomMove(s, def.moves.length, -1);
     s.enemies.push(e);
   }
+  const fightGift = s.gift ? GIFTS[s.gift]?.fight : undefined;
+  if (fightGift) resolveEffects(s, ctx, PLAYER, fightGift, undefined);
   startPlayerTurn(s, ctx);
   return s;
 }
@@ -176,7 +186,7 @@ export function checkPlay(s: CombatState, ctx: Ctx, uid: number, target?: number
 
 /** What the card costs right now: its cost, or with crystals, plus 1 per off-colour pip. */
 export function costNow(s: CombatState, card: CardDef): number {
-  return s.crystals ? crystalCost(s.crystals, card) : card.cost;
+  return s.crystals ? crystalCost(s.crystals, card, s.minPip ?? 1) : card.cost;
 }
 
 export function isGated(s: CombatState, ctx: Ctx, inst: CardInstance): boolean {
@@ -279,8 +289,8 @@ function playCard(s: CombatState, ctx: Ctx, uid: number, target: number | undefi
   if (useCharge && !pay) throw new Error(`cannot pay the rider of ${card.id}`);
 
   if (s.crystals) {
-    s.stats.offColorPips = (s.stats.offColorPips ?? 0) + offColorPips(s.crystals, card);
-    s.crystals = payCrystals(s.crystals, card);
+    s.stats.offColorPips = (s.stats.offColorPips ?? 0) + offColorPips(s.crystals, card, s.minPip ?? 1);
+    s.crystals = payCrystals(s.crystals, card, s.minPip ?? 1);
     s.energy = s.crystals.length;
   } else s.energy -= card.cost;
   s.hand.splice(idx, 1);
@@ -428,13 +438,16 @@ function startPlayerTurn(s: CombatState, ctx: Ctx) {
   s.turn++;
   s.stats.turns++;
   startOfOwnTurn(s.player);
+  const turnGift = s.gift ? GIFTS[s.gift]?.turn : undefined;
+  if (turnGift) resolveEffects(s, ctx, PLAYER, turnGift, undefined);
   const allGrow = s.player.status.wispGrowth ?? 0;
   for (const w of s.wisps) w.power += w.grow + allGrow;
   for (const c of quirkColors(ctx, 'chargePerWisp')) if (s.wisps.length) gainCharge(s, ctx, c, s.wisps.length);
   s.energy = s.maxEnergy;
   if (s.crystals && s.wheel) {
     const wild = Math.min(ctx.rules.wheelWild, s.maxEnergy);
-    s.crystals = [...crystalsForTurn(s.wheel, s.maxEnergy - wild, s.turn), ...Array.from({ length: wild }, () => ANY)];
+    const colored = s.wheelHours ? majorCrystals(s.wheelHours[0]!, s.wheelHours[1], s.maxEnergy - wild) : crystalsForTurn(s.wheel, s.maxEnergy - wild, s.turn);
+    s.crystals = [...colored, ...Array.from({ length: wild }, () => ANY)];
     s.energy = s.crystals.length;
   }
   s.cardsPlayedThisTurn = 0;

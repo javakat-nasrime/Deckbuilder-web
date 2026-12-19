@@ -103,14 +103,15 @@ export const ECONOMY = {
   ],
 };
 
-export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): RunState {
+/** opts.major: the major Hour (rules.wheelSplit 'major'); goes first in run.colors. Default: the starter's first Hour. */
+export function startRun(ctx: Ctx, opts: { seed: number; starterId: string; major?: string }): RunState {
   const starter = ctx.content.starters.find((s) => s.id === opts.starterId);
   if (!starter) throw new Error(`unknown starter ${opts.starterId}`);
   const run: RunState = {
     seed: opts.seed,
     rng: deriveSeed(opts.seed, 1),
     starterId: starter.id,
-    colors: [...starter.colors],
+    colors: opts.major && starter.colors.includes(opts.major) ? [opts.major, ...starter.colors.filter((c) => c !== opts.major)] : [...starter.colors],
     act: 1,
     nodeIndex: -1,
     nodes: [],
@@ -215,6 +216,7 @@ function startCombat(run: RunState, ctx: Ctx, tier: 'fight' | 'elite' | 'boss') 
     seed: deriveSeed(run.seed, 1000 + run.combatCount),
     enemyHpMult: scale.hp,
     enemyStrength: scale.str,
+    wheelHours: [...run.colors],
   });
   run.phase = 'combat';
 }
@@ -494,6 +496,13 @@ export function rollSlots(run: RunState, ctx: Ctx, kind: 'fight' | 'elite' | 'bo
     return out;
   }
   const [a, b, ...rest] = hours as [string, string, ...string[]];
+  // Crystal mana with a major Hour: two major slots and one minor slot.
+  if (ctx.rules.mana === 'wheel' && ctx.rules.wheelSplit === 'major') {
+    fill(mono(a)) || fill(anyHour);
+    fill(mono(a)) || fill(anyHour);
+    fill(mono(b)) || fill(anyHour);
+    return out;
+  }
   fill(mono(a)) || fill(anyHour);
   fill(mono(b)) || fill(anyHour);
   // Flex: a gold card of the run's Hours when one is playable, else a third

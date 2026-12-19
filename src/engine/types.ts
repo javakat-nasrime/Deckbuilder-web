@@ -234,6 +234,12 @@ export interface CombatState {
    */
   crystals?: ColorId[];
   wheel?: ColorMap;
+  /** rules.wheelSplit 'major': [major, minor] Hours that fix the crystals. */
+  wheelHours?: ColorId[];
+  /** rules.wheelMinPip when the fight started. */
+  minPip?: number;
+  /** Major Hour whose gift (gifts.ts) is active this fight. */
+  gift?: ColorId;
   attunement: ColorMap;
   charge: ColorMap;
   drawPile: CardInstance[]; // top of pile = end of array

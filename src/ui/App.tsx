@@ -60,8 +60,8 @@ export function App() {
 
   const onCombat = useCallback((a: CombatAction) => dispatch({ type: 'combat', action: a }), [dispatch]);
 
-  const start = (starterId: string) => {
-    setRun(newRun(starterId));
+  const start = (starterId: string, major?: string) => {
+    setRun(newRun(starterId, major));
     setEnded(null);
     setScreen('run');
   };

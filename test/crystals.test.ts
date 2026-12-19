@@ -45,3 +45,19 @@ describe('crystal mana', () => {
     expect(DEFAULT_RULES.mana).toBe('gate');
   });
 });
+
+describe('major and minor Hours', () => {
+  it('gives 2 major + 1 minor, then 2+2 and 3+2', async () => {
+    const { majorCrystals } = await import('../src/engine/crystals.js');
+    expect(majorCrystals('noon', 'vigil', 3)).toEqual(['noon', 'noon', 'vigil']);
+    expect(majorCrystals('noon', 'vigil', 5).filter((h) => h === 'noon')).toHaveLength(3);
+  });
+
+  it('applies the major gift', () => {
+    const ctx = ctxWith(CRYSTAL_RULES);
+    const s = createCombat(ctx, { deck: Array(10).fill('vigil_steady'), hp: 50, maxHp: 50, maxEnergy: 3, attunement: {}, enemies: ['dummy'], seed: 3, wheelHours: ['vigil', 'noon'] });
+    expect(s.crystals).toEqual(['vigil', 'vigil', 'noon']);
+    expect(s.gift).toBe('vigil');
+    expect(s.player.block).toBeGreaterThan(0);
+  });
+});

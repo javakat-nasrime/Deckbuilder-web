@@ -1075,3 +1075,37 @@ h4 {
 .reqs.pips .req {
   border-radius: 0;
 }
+.hour-card.minor {
+  cursor: pointer;
+  opacity: 0.8;
+}
+.hour-card.major {
+  box-shadow: 0 0 0 3px var(--hc);
+}
+.mm-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0b0809;
+  background: var(--hc);
+}
+.hour-card.minor .mm-tag {
+  color: var(--hc);
+  background: #000;
+  border: 2px solid var(--hc);
+}
+.mm-gift {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--bone, #f1e6cf);
+}
+.mm-gift b {
+  color: var(--hc);
+}
+.mm-gift.off {
+  opacity: 0.55;
+}

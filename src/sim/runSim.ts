@@ -48,8 +48,8 @@ export interface FightRecord {
   stats?: CombatStats;
 }
 
-export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy, fights?: FightRecord[]): RunResult {
-  const run = startRun(ctx, { seed, starterId });
+export function playRun(ctx: Ctx, seed: number, starterId: string, strat: Strategy, fights?: FightRecord[], major?: string): RunResult {
+  const run = startRun(ctx, { seed, starterId, major });
   let guard = 0;
   let current: FightRecord | null = null;
   let currentCombat: unknown = null;
