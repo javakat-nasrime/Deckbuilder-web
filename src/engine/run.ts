@@ -1,9 +1,8 @@
 /**
  * Run layer: a 3-act climb of combats, rewards, shops, rests and events.
  *
- * Phase 1 uses a linear node list per act (fixed template, shuffled middle) so
- * the simulator can play whole runs. The branching map is a phase 3 UI
- * concern and can replace `buildAct` without touching the rest.
+ * Each act is a branching map (see map.ts) climbed one room at a time to the
+ * boss; `nodes` records the room types visited so far.
  */
 import { computeAttunement, nextHighWater, shortfall } from './attunement.js';
 import { getCard, type Encounter } from './content.js';
@@ -146,7 +145,8 @@ export function startRun(ctx: Ctx, opts: { seed: number; starterId: string }): R
 export const ACT_LENGTH = MAP_FLOORS + 1;
 
 function startAct(run: RunState) {
-  run.map = generateMap(run);
+  // Each act's map has its own seed, so it never depends on choices made earlier in the run.
+  run.map = generateMap({ rng: deriveSeed(run.seed, 100 + run.act) });
   run.nodes = [];
   run.nodeIndex = -1;
   run.mapPos = -1;
