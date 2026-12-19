@@ -145,6 +145,14 @@ export const RULE_SETS: RuleSet[] = [
     bots: ['pair', 'mono', 'tri'],
   },
   {
+    id: 'rec2',
+    name: 'Hour slots, start at 2, gold 1 in 4',
+    summary: 'As rec, but an offer may count its own pips (a card can read one higher than your Attunement and still be playable once taken).',
+    rules: { offerMode: 'slots', rarePity: PITY, thirdHour: 'paid', baseAttunement: 2, slotGoldChance: 0.25 },
+    start: 'pair',
+    bots: ['pair', 'mono', 'tri'],
+  },
+  {
     id: 'emergent',
     name: 'Emergent partner',
     summary: 'Pick one Hour. Rewards: 1 of your Hour + 2 of different other Hours until one reaches 2 Attunement and becomes your partner; then Hour slots. Head start 1, rare pity, paid third Hour.',
